@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>F1 Decoded — Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="dist/output.css" />
+  </head>
+  <body>
+    <nav class="w-full bg-carbon-800">
+      <div
+        class="mx-auto flex w-full max-w-7xl items-center justify-between px-6 py-5 lg:px-8"
+      >
+        <a
+          href="index.html"
+          class="font-display text-2xl uppercase tracking-wide text-accent-white"
+          >F1 Decoded</a
+        >
+        <div class="flex items-center gap-8">
+          <a
+            href="index.html"
+            class="border-b-2 border-accent-amber pb-1 font-body text-sm uppercase tracking-widest text-accent-white"
+            >Dashboard</a
+          >
+          <a
+            href="drivers.html"
+            class="font-body text-sm uppercase tracking-widest text-silver-400 transition-colors hover:text-silver-100"
+            >Drivers</a
+          >
+          <a
+            href="teams.html"
+            class="font-body text-sm uppercase tracking-widest text-silver-400 transition-colors hover:text-silver-100"
+            >Teams</a
+          >
+          <a
+            href="calendar.html"
+            class="font-body text-sm uppercase tracking-widest text-silver-400 transition-colors hover:text-silver-100"
+            >Calendar</a
+          >
+          <a
+            href="standings.html"
+            class="font-body text-sm uppercase tracking-widest text-silver-400 transition-colors hover:text-silver-100"
+            >Standings</a
+          >
+        </div>
+      </div>
+    </nav>
+
+    <section class="w-full border-t border-silver-600 bg-carbon-950">
+      <div class="mx-auto w-full max-w-7xl px-6 py-24 lg:px-8 lg:py-32">
+        <div class="max-w-4xl text-left">
+          <p
+            class="font-body text-sm uppercase tracking-widest text-accent-amber"
+          >
+            Round 01 · Bahrain Grand Prix
+          </p>
+          <h1
+            class="mt-2 font-display text-6xl uppercase text-accent-white lg:text-7xl"
+          >
+            The 2025 Season Begins
+          </h1>
+          <p class="mt-6 font-body text-base text-silver-400">
+            16 March 2025 · Bahrain International Circuit
+          </p>
+          <a
+            href="calendar.html"
+            class="mt-8 inline-block bg-accent-amber px-6 py-3 font-body text-sm uppercase tracking-widest text-carbon-950 transition-colors hover:bg-accent-white"
+            >Race Preview →</a
+          >
+        </div>
+      </div>
+    </section>
+
+    <section class="w-full bg-carbon-900 py-20">
+      <div class="mx-auto w-full max-w-7xl px-6 lg:px-8">
+        <div class="grid grid-cols-2 gap-8">
+          <p
+            class="font-body text-xs uppercase tracking-widest text-silver-400"
+          >
+            Drivers Championship
+          </p>
+          <p
+            class="text-right font-body text-xs uppercase tracking-widest text-silver-400"
+          >
+            Constructors Championship
+          </p>
+        </div>
+
+        <div class="mt-6 grid grid-cols-2 gap-8">
+          <div class="space-y-3">
+            <article
+              class="flex items-center justify-between border-t border-r border-b border-silver-600 border-l-2 border-l-accent-amber bg-carbon-800 p-5"
+            >
+              <div class="flex items-center gap-4">
+                <span class="font-display text-4xl text-silver-600">1</span>
+                <div>
+                  <p class="font-display text-xl uppercase text-accent-white">
+                    Max Verstappen
+                  </p>
+                  <p class="font-body text-xs text-silver-400">
+                    Red Bull Racing
+                  </p>
+                </div>
+              </div>
+              <p class="text-right font-body text-sm text-accent-amber">
+                26 pts
+              </p>
+            </article>
+
+            <article
+              class="flex items-center justify-between border border-silver-600 bg-carbon-800 p-5"
+            >
+              <div class="flex items-center gap-4">
+                <span class="font-display text-4xl text-silver-600">2</span>
+                <div>
+                  <p class="font-display text-xl uppercase text-accent-white">
+                    Lando Norris
+                  </p>
+                  <p class="font-body text-xs text-silver-400">McLaren</p>
+                </div>
+              </div>
+              <p class="text-right font-body text-sm text-accent-amber">
+                18 pts
+              </p>
+            </article>
+
+            <article
+              class="flex items-center justify-between border border-silver-600 bg-carbon-800 p-5"
+            >
+              <div class="flex items-center gap-4">
+                <span class="font-display text-4xl text-silver-600">3</span>
+                <div>
+                  <p class="font-display text-xl uppercase text-accent-white">
+                    Charles Leclerc
+                  </p>
+                  <p class="font-body text-xs text-silver-400">Ferrari</p>
+                </div>
+              </div>
+              <p class="text-right font-body text-sm text-accent-amber">
+                15 pts
+              </p>
+            </article>
+          </div>
+
+          <div class="space-y-3">
+            <article
+              class="flex items-center justify-between border-t border-r border-b border-silver-600 border-l-2 border-l-accent-amber bg-carbon-800 p-5"
+            >
+              <div class="flex items-center gap-4">
+                <span class="font-display text-4xl text-silver-600">1</span>
+                <div>
+                  <p class="font-display text-xl uppercase text-accent-white">
+                    Red Bull Racing
+                  </p>
+                  <p class="font-body text-xs text-silver-400">Constructor</p>
+                </div>
+              </div>
+              <p class="text-right font-body text-sm text-accent-amber">
+                44 pts
+              </p>
+            </article>
+
+            <article
+              class="flex items-center justify-between border border-silver-600 bg-carbon-800 p-5"
+            >
+              <div class="flex items-center gap-4">
+                <span class="font-display text-4xl text-silver-600">2</span>
+                <div>
+                  <p class="font-display text-xl uppercase text-accent-white">
+                    McLaren
+                  </p>
+                  <p class="font-body text-xs text-silver-400">Constructor</p>
+                </div>
+              </div>
+              <p class="text-right font-body text-sm text-accent-amber">
+                36 pts
+              </p>
+            </article>
+
+            <article
+              class="flex items-center justify-between border border-silver-600 bg-carbon-800 p-5"
+            >
+              <div class="flex items-center gap-4">
+                <span class="font-display text-4xl text-silver-600">3</span>
+                <div>
+                  <p class="font-display text-xl uppercase text-accent-white">
+                    Ferrari
+                  </p>
+                  <p class="font-body text-xs text-silver-400">Constructor</p>
+                </div>
+              </div>
+              <p class="text-right font-body text-sm text-accent-amber">
+                28 pts
+              </p>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="w-full border-t border-silver-600 bg-carbon-950 py-12">
+      <div class="mx-auto w-full max-w-7xl px-6 lg:px-8">
+        <div class="grid grid-cols-[180px_1fr] items-center gap-8">
+          <div class="space-y-2">
+            <p
+              class="font-body text-xs uppercase tracking-widest text-silver-400"
+            >
+              Next Race
+            </p>
+            <p
+              class="font-body text-xs uppercase tracking-widest text-accent-amber"
+            >
+              Round 02
+            </p>
+          </div>
+
+          <div class="border-l border-silver-600 pl-8">
+            <h2 class="font-display text-4xl uppercase text-accent-white">
+              Jeddah Corniche Circuit
+            </h2>
+            <p class="mt-2 font-body text-sm text-silver-400">
+              Saudi Arabian Grand Prix
+            </p>
+            <p class="mt-1 font-body text-sm text-silver-400">
+              23 March 2025 · Jeddah, Saudi Arabia
+            </p>
+            <a
+              href="calendar.html"
+              class="mt-5 inline-block font-body text-sm uppercase tracking-widest text-accent-amber transition-colors hover:text-accent-white"
+              >Full Preview →</a
+            >
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="w-full bg-carbon-900 py-16">
+      <div class="mx-auto w-full max-w-7xl px-6 lg:px-8">
+        <div class="mb-8 flex items-center justify-between">
+          <p
+            class="font-body text-xs uppercase tracking-widest text-silver-400"
+          >
+            Latest News
+          </p>
+          <a
+            href="#"
+            class="font-body text-sm uppercase tracking-widest text-accent-amber transition-colors hover:text-accent-white"
+            >All News →</a
+          >
+        </div>
+
+        <div class="grid grid-cols-2 gap-6">
+          <article
+            class="border border-silver-600 bg-carbon-800 transition-colors hover:border-silver-400"
+          >
+            <div class="h-48 w-full bg-carbon-950"></div>
+            <div class="p-5">
+              <p
+                class="font-body text-xs uppercase tracking-widest text-accent-amber"
+              >
+                Race Report
+              </p>
+              <h3
+                class="mt-3 font-display text-2xl uppercase leading-tight text-accent-white"
+              >
+                Verstappen Dominates Bahrain Season Opener
+              </h3>
+              <p class="mt-2 font-body text-xs text-silver-400">2 March 2025</p>
+            </div>
+          </article>
+
+          <article
+            class="border border-silver-600 bg-carbon-800 transition-colors hover:border-silver-400"
+          >
+            <div class="h-48 w-full bg-carbon-950"></div>
+            <div class="p-5">
+              <p
+                class="font-body text-xs uppercase tracking-widest text-accent-amber"
+              >
+                Technical
+              </p>
+              <h3
+                class="mt-3 font-display text-2xl uppercase leading-tight text-accent-white"
+              >
+                Red Bull's Flexi-Wing Controversy Explained
+              </h3>
+              <p class="mt-2 font-body text-xs text-silver-400">4 March 2025</p>
+            </div>
+          </article>
+
+          <article
+            class="border border-silver-600 bg-carbon-800 transition-colors hover:border-silver-400"
+          >
+            <div class="h-48 w-full bg-carbon-950"></div>
+            <div class="p-5">
+              <p
+                class="font-body text-xs uppercase tracking-widest text-accent-amber"
+              >
+                Driver News
+              </p>
+              <h3
+                class="mt-3 font-display text-2xl uppercase leading-tight text-accent-white"
+              >
+                Hamilton Speaks on Ferrari Debut Expectations
+              </h3>
+              <p class="mt-2 font-body text-xs text-silver-400">5 March 2025</p>
+            </div>
+          </article>
+
+          <article
+            class="border border-silver-600 bg-carbon-800 transition-colors hover:border-silver-400"
+          >
+            <div class="h-48 w-full bg-carbon-950"></div>
+            <div class="p-5">
+              <p
+                class="font-body text-xs uppercase tracking-widest text-accent-amber"
+              >
+                Preview
+              </p>
+              <h3
+                class="mt-3 font-display text-2xl uppercase leading-tight text-accent-white"
+              >
+                Five Things to Watch at the Saudi Arabian GP
+              </h3>
+              <p class="mt-2 font-body text-xs text-silver-400">6 March 2025</p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <footer class="w-full border-t border-silver-600 bg-carbon-800 py-10">
+      <div class="mx-auto w-full max-w-7xl px-6 lg:px-8">
+        <div class="flex items-center justify-between">
+          <a
+            href="index.html"
+            class="font-display text-xl uppercase tracking-wide text-accent-white"
+            >F1 Decoded</a
+          >
+
+          <div class="flex items-center gap-6">
+            <a
+              href="index.html"
+              class="font-body text-xs uppercase tracking-widest text-silver-400 transition-colors hover:text-silver-100"
+              >Dashboard</a
+            >
+            <a
+              href="drivers.html"
+              class="font-body text-xs uppercase tracking-widest text-silver-400 transition-colors hover:text-silver-100"
+              >Drivers</a
+            >
+            <a
+              href="teams.html"
+              class="font-body text-xs uppercase tracking-widest text-silver-400 transition-colors hover:text-silver-100"
+              >Teams</a
+            >
+            <a
+              href="calendar.html"
+              class="font-body text-xs uppercase tracking-widest text-silver-400 transition-colors hover:text-silver-100"
+              >Calendar</a
+            >
+            <a
+              href="standings.html"
+              class="font-body text-xs uppercase tracking-widest text-silver-400 transition-colors hover:text-silver-100"
+              >Standings</a
+            >
+          </div>
+        </div>
+
+        <div class="my-8 border-t border-silver-600"></div>
+
+        <div class="flex items-center justify-between">
+          <p class="font-body text-xs text-silver-400">
+            Data provided by the Ergast Motor Racing API
+          </p>
+          <p class="font-body text-xs text-silver-600">
+            © 2025 F1 Decoded. Fan project — not affiliated with Formula 1.
+          </p>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>
