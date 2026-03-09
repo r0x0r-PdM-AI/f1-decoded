@@ -19,7 +19,7 @@
 | Stage | Theme                    | Status      |
 | ----- | ------------------------ | ----------- |
 | 1     | Visual Shell             | ✅ Complete |
-| 2     | Hardcoded Content        | To Do       |
+| 2     | Hardcoded Content        | ✅ Complete |
 | 3     | JavaScript Interactivity | To Do       |
 | 4     | Flask Templating         | To Do       |
 | 5     | Real Data Layer          | To Do       |
@@ -76,6 +76,103 @@ F1 Decoded [logo] | Dashboard · Drivers · Teams · Calendar · Standings
 - No backend or API
 - No data — all content is placeholder
 - No My Dashboard / user account nav item yet (added in Stage 7)
+
+---
+
+## Stage 2 — Hardcoded Content
+
+### Homepage Restructure
+
+- Hero absorbs the Next Race Preview section. Hero now shows: race name, circuit, country, date, one key stat line.
+- Next Race Preview section removed as a standalone section.
+- Latest News section redesigned: compact 4-card row, headline + category tag only, reduced padding. No excerpts, no large images.
+- Four sections total: Hero, Championship Snapshot, Latest News, Footer.
+
+### Deferred Enhancements
+
+- Auto-scrolling news ticker — deferred to Stage 3 (requires JavaScript)
+- Mobile hamburger nav — deferred to Stage 3 (already logged)
+
+### Pages & Content
+
+- `index.html` — real placeholder data: next race, top 3 drivers + constructors with points, 4 news headlines with category tags
+- `drivers.html` — 22 driver cards. Fields: name, team, nationality, car number. Team accent stripe.
+- `teams.html` — 11 constructor cards. Fields: team name, nationality, car name, principal name. Team accent stripe.
+- `standings.html` — full drivers + constructors championship tables. Fields: rank, name, team, points, wins. Alternating row pattern.
+- `calendar.html` — full 2026 race calendar. Fields: round, race name, circuit, country, date. Past rounds visually distinct from upcoming.
+
+### 2026 Teams & Drivers
+
+| Team         | Driver 1        | Driver 2          |
+| ------------ | --------------- | ----------------- |
+| Red Bull     | Max Verstappen  | Isack Hadjar      |
+| Ferrari      | Charles Leclerc | Lewis Hamilton    |
+| Mercedes     | George Russell  | Kimi Antonelli    |
+| McLaren      | Lando Norris    | Oscar Piastri     |
+| Aston Martin | Fernando Alonso | Lance Stroll      |
+| Alpine       | Pierre Gasly    | Franco Colapinto  |
+| Williams     | Alexander Albon | Carlos Sainz      |
+| Racing Bulls | Liam Lawson     | Arvid Lindblad    |
+| Haas         | Esteban Ocon    | Oliver Bearman    |
+| Audi         | Nico Hulkenberg | Gabriel Bortoleto |
+| Cadillac     | Valtteri Bottas | Sergio Pérez      |
+
+### Team Colour Tokens
+
+Add the following tokens to the existing `tailwind.config.js` token definitions section, under a new `team: {}` namespace:
+
+```js
+team: {
+  redbull: "#3671C6",
+  ferrari: "#E8002D",
+  mercedes: "#27F4D2",
+  mclaren: "#FF8000",
+  aston: "#229971",
+  alpine: "#FF87BC",
+  williams: "#64C4FF",
+  racingbulls: "#F5F5F5", // needs border handling on dark cards
+  haas: "#B6BABD",
+  audi: "#8C8C8C",
+  cadillac: "#2A2A3E", // Slate Charcoal
+}
+```
+
+### New Tailwind Patterns
+
+- Team accent stripe: `border-l-4 border-[team-color]` on cards
+- Status badges: `accent.amber` for upcoming races, `silver.600` for past
+- Table row alternation: `even:bg-carbon-900`
+- Driver grid density: `grid-cols-2 lg:grid-cols-4`
+
+## Stage 2 — Completion Notes
+
+**Pages delivered:**
+
+- `index.html` — Hero restructured, next race absorbed into hero, championship snapshot updated to 2026 placeholder data, news section compressed to compact 4-card row
+- `drivers.html` — Full 22-driver grid, 2-column layout, team accent stripes, photo placeholder structure
+- `teams.html` — Full 11-constructor grid, engine supplier + car name fields, team accent stripes
+- `standings.html` — Full drivers + constructors tables, tab shell structure, Drivers visible by default, Constructors hidden pending Stage 3 JavaScript
+- `calendar.html` — Full 24-round calendar, three row types (past/next race/upcoming), next race callout with amber stripe and larger treatment
+
+**New Tailwind patterns introduced:**
+
+- Team accent stripe: `border-l-4 border-l-[team-token]`
+- Status badges: bordered label with `text-accent-amber` or `text-silver-600`
+- Table row alternation: manual odd/even bg classes
+- Tab shell: `hidden` class on inactive panel
+- Calendar row sizing variation: `py-6` vs `py-4` for next race prominence
+
+**Key decisions made during Stage 2:**
+
+- Cadillac token adjusted from `#1A1A2E` to `#2A2A3E` — original was too close to carbon-800 background
+- Driver grid set to 2 columns — teammate pairing by data order, photo placeholder space built in
+- Team names use official F1 classification names, not commercial sponsor names
+- Nationality field replaced by engine supplier on team cards — more meaningful data in 2026 regulation context
+- Tab JavaScript deferred to Stage 3 as planned
+- Auto-scroll news ticker deferred to Stage 3 as planned
+- Homepage hero data reflects placeholder state — will be corrected when real data sourced in Stage 5
+
+**Tailwind comfort at Stage 2 close:** 4 / 5
 
 ---
 
@@ -174,7 +271,19 @@ module.exports = {
           white: "#ffffff",
           amber: "#f97316",
         },
-        // team: {} — defined in Stage 2
+        team: {
+          redbull: "#3671C6",
+          ferrari: "#E8002D",
+          mercedes: "#27F4D2",
+          mclaren: "#FF8000",
+          aston: "#229971",
+          alpine: "#FF87BC",
+          williams: "#64C4FF",
+          racingbulls: "#F5F5F5",
+          haas: "#B6BABD",
+          audi: "#8C8C8C",
+          cadillac: "#2A2A3E",
+        },
       },
       fontFamily: {
         display: ["Barlow Condensed", "sans-serif"],
@@ -190,16 +299,16 @@ module.exports = {
 
 ## Open Decisions
 
-| Decision                  | Status              | Notes                                    |
-| ------------------------- | ------------------- | ---------------------------------------- |
-| Team colour palette       | Deferred to Stage 2 | Defined when driver/team cards are built |
-| News card image treatment | Deferred to Stage 2 | Placeholder colour blocks in Stage 1     |
-| Mobile nav behaviour      | Deferred to Stage 3 | Hamburger toggle requires JavaScript     |
-| My Dashboard nav item     | Deferred to Stage 7 | Added when user accounts are introduced  |
+| Decision                  | Status              | Notes                                                  |
+| ------------------------- | ------------------- | ------------------------------------------------------ |
+| Team colour palette       | Resolved in Stage 2 | Team palette locked under `team.*` tokens              |
+| News card image treatment | Resolved in Stage 2 | No images on news cards — headline + category tag only |
+| Mobile nav behaviour      | Deferred to Stage 3 | Hamburger toggle requires JavaScript                   |
+| My Dashboard nav item     | Deferred to Stage 7 | Added when user accounts are introduced                |
 
 ---
 
-_Last updated: Stage 1 complete — March 2026_
+_Last updated: Stage 2 complete — March 2026_
 
 ## Stage 1 — Completion Notes
 

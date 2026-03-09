@@ -54,14 +54,698 @@
 
     <section class="w-full border-t border-silver-600 bg-carbon-950 py-16">
       <div class="mx-auto w-full max-w-7xl px-6 lg:px-8">
-        <p
-          class="font-body text-xs uppercase tracking-widest text-accent-amber"
-        >
-          F1 Decoded
-        </p>
-        <h1 class="mt-2 font-display text-6xl uppercase text-accent-white">
+        <h1 class="font-display text-5xl uppercase text-accent-white">
           Standings
         </h1>
+        <p
+          class="mt-2 font-body text-sm uppercase tracking-widest text-silver-400"
+        >
+          2026 Season — Championship Tables
+        </p>
+      </div>
+    </section>
+
+    <section class="w-full bg-carbon-900 py-16">
+      <div class="mx-auto w-full max-w-7xl px-6 lg:px-8">
+        <div class="mb-8 flex border-b border-silver-600">
+          <button
+            id="tab-drivers"
+            class="-mb-px border-b-2 border-accent-amber px-6 py-3 font-body text-sm uppercase tracking-widest text-accent-white"
+          >
+            Drivers
+          </button>
+          <button
+            id="tab-constructors"
+            class="px-6 py-3 font-body text-sm uppercase tracking-widest text-silver-400"
+          >
+            Constructors
+          </button>
+        </div>
+
+        <div id="panel-drivers">
+          <table class="w-full border-collapse">
+            <thead>
+              <tr class="border-b border-silver-600">
+                <th
+                  class="w-12 py-3 pr-6 text-left font-body text-xs uppercase tracking-widest text-silver-400"
+                >
+                  Pos
+                </th>
+                <th
+                  class="py-3 pr-6 text-left font-body text-xs uppercase tracking-widest text-silver-400"
+                >
+                  Driver
+                </th>
+                <th
+                  class="py-3 pr-6 text-left font-body text-xs uppercase tracking-widest text-silver-400"
+                >
+                  Team
+                </th>
+                <th
+                  class="w-16 py-3 pr-6 text-right font-body text-xs uppercase tracking-widest text-silver-400"
+                >
+                  Wins
+                </th>
+                <th
+                  class="w-20 py-3 text-right font-body text-xs uppercase tracking-widest text-silver-400"
+                >
+                  Points
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                class="border-b border-silver-600 bg-carbon-800 border-l-2 border-l-accent-amber"
+              >
+                <td class="py-4 pr-6 font-display text-xl text-silver-600">
+                  1
+                </td>
+                <td class="py-4 pr-6 font-body text-sm text-accent-white">
+                  Lando Norris
+                </td>
+                <td class="py-4 pr-6 font-body text-sm text-accent-white">
+                  McLaren
+                </td>
+                <td
+                  class="py-4 pr-6 text-right font-body text-sm text-accent-white"
+                >
+                  1
+                </td>
+                <td class="py-4 text-right font-body text-sm text-accent-amber">
+                  110
+                </td>
+              </tr>
+              <tr class="border-b border-silver-600 bg-carbon-900">
+                <td class="py-4 pr-6 font-display text-xl text-silver-600">
+                  2
+                </td>
+                <td class="py-4 pr-6 font-body text-sm text-accent-white">
+                  Max Verstappen
+                </td>
+                <td class="py-4 pr-6 font-body text-sm text-accent-white">
+                  Red Bull Racing
+                </td>
+                <td
+                  class="py-4 pr-6 text-right font-body text-sm text-accent-white"
+                >
+                  1
+                </td>
+                <td class="py-4 text-right font-body text-sm text-accent-amber">
+                  98
+                </td>
+              </tr>
+              <tr class="border-b border-silver-600 bg-carbon-800">
+                <td class="py-4 pr-6 font-display text-xl text-silver-600">
+                  3
+                </td>
+                <td class="py-4 pr-6 font-body text-sm text-accent-white">
+                  Charles Leclerc
+                </td>
+                <td class="py-4 pr-6 font-body text-sm text-accent-white">
+                  Ferrari
+                </td>
+                <td
+                  class="py-4 pr-6 text-right font-body text-sm text-accent-white"
+                >
+                  0
+                </td>
+                <td class="py-4 text-right font-body text-sm text-accent-amber">
+                  87
+                </td>
+              </tr>
+              <tr class="border-b border-silver-600 bg-carbon-900">
+                <td class="py-4 pr-6 font-display text-xl text-silver-600">
+                  4
+                </td>
+                <td class="py-4 pr-6 font-body text-sm text-accent-white">
+                  George Russell
+                </td>
+                <td class="py-4 pr-6 font-body text-sm text-accent-white">
+                  Mercedes
+                </td>
+                <td
+                  class="py-4 pr-6 text-right font-body text-sm text-accent-white"
+                >
+                  0
+                </td>
+                <td class="py-4 text-right font-body text-sm text-accent-amber">
+                  74
+                </td>
+              </tr>
+              <tr class="border-b border-silver-600 bg-carbon-800">
+                <td class="py-4 pr-6 font-display text-xl text-silver-600">
+                  5
+                </td>
+                <td class="py-4 pr-6 font-body text-sm text-accent-white">
+                  Oscar Piastri
+                </td>
+                <td class="py-4 pr-6 font-body text-sm text-accent-white">
+                  McLaren
+                </td>
+                <td
+                  class="py-4 pr-6 text-right font-body text-sm text-accent-white"
+                >
+                  0
+                </td>
+                <td class="py-4 text-right font-body text-sm text-accent-amber">
+                  68
+                </td>
+              </tr>
+              <tr class="border-b border-silver-600 bg-carbon-900">
+                <td class="py-4 pr-6 font-display text-xl text-silver-600">
+                  6
+                </td>
+                <td class="py-4 pr-6 font-body text-sm text-accent-white">
+                  Lewis Hamilton
+                </td>
+                <td class="py-4 pr-6 font-body text-sm text-accent-white">
+                  Ferrari
+                </td>
+                <td
+                  class="py-4 pr-6 text-right font-body text-sm text-accent-white"
+                >
+                  0
+                </td>
+                <td class="py-4 text-right font-body text-sm text-accent-amber">
+                  61
+                </td>
+              </tr>
+              <tr class="border-b border-silver-600 bg-carbon-800">
+                <td class="py-4 pr-6 font-display text-xl text-silver-600">
+                  7
+                </td>
+                <td class="py-4 pr-6 font-body text-sm text-accent-white">
+                  Carlos Sainz
+                </td>
+                <td class="py-4 pr-6 font-body text-sm text-accent-white">
+                  Williams
+                </td>
+                <td
+                  class="py-4 pr-6 text-right font-body text-sm text-accent-white"
+                >
+                  0
+                </td>
+                <td class="py-4 text-right font-body text-sm text-accent-amber">
+                  48
+                </td>
+              </tr>
+              <tr class="border-b border-silver-600 bg-carbon-900">
+                <td class="py-4 pr-6 font-display text-xl text-silver-600">
+                  8
+                </td>
+                <td class="py-4 pr-6 font-body text-sm text-accent-white">
+                  Kimi Antonelli
+                </td>
+                <td class="py-4 pr-6 font-body text-sm text-accent-white">
+                  Mercedes
+                </td>
+                <td
+                  class="py-4 pr-6 text-right font-body text-sm text-accent-white"
+                >
+                  0
+                </td>
+                <td class="py-4 text-right font-body text-sm text-accent-amber">
+                  43
+                </td>
+              </tr>
+              <tr class="border-b border-silver-600 bg-carbon-800">
+                <td class="py-4 pr-6 font-display text-xl text-silver-600">
+                  9
+                </td>
+                <td class="py-4 pr-6 font-body text-sm text-accent-white">
+                  Fernando Alonso
+                </td>
+                <td class="py-4 pr-6 font-body text-sm text-accent-white">
+                  Aston Martin
+                </td>
+                <td
+                  class="py-4 pr-6 text-right font-body text-sm text-accent-white"
+                >
+                  0
+                </td>
+                <td class="py-4 text-right font-body text-sm text-accent-amber">
+                  31
+                </td>
+              </tr>
+              <tr class="border-b border-silver-600 bg-carbon-900">
+                <td class="py-4 pr-6 font-display text-xl text-silver-600">
+                  10
+                </td>
+                <td class="py-4 pr-6 font-body text-sm text-accent-white">
+                  Pierre Gasly
+                </td>
+                <td class="py-4 pr-6 font-body text-sm text-accent-white">
+                  Alpine
+                </td>
+                <td
+                  class="py-4 pr-6 text-right font-body text-sm text-accent-white"
+                >
+                  0
+                </td>
+                <td class="py-4 text-right font-body text-sm text-accent-amber">
+                  24
+                </td>
+              </tr>
+              <tr class="border-b border-silver-600 bg-carbon-800">
+                <td class="py-4 pr-6 font-display text-xl text-silver-600">
+                  11
+                </td>
+                <td class="py-4 pr-6 font-body text-sm text-accent-white">
+                  Isack Hadjar
+                </td>
+                <td class="py-4 pr-6 font-body text-sm text-accent-white">
+                  Red Bull Racing
+                </td>
+                <td
+                  class="py-4 pr-6 text-right font-body text-sm text-accent-white"
+                >
+                  0
+                </td>
+                <td class="py-4 text-right font-body text-sm text-accent-amber">
+                  19
+                </td>
+              </tr>
+              <tr class="border-b border-silver-600 bg-carbon-900">
+                <td class="py-4 pr-6 font-display text-xl text-silver-600">
+                  12
+                </td>
+                <td class="py-4 pr-6 font-body text-sm text-accent-white">
+                  Lance Stroll
+                </td>
+                <td class="py-4 pr-6 font-body text-sm text-accent-white">
+                  Aston Martin
+                </td>
+                <td
+                  class="py-4 pr-6 text-right font-body text-sm text-accent-white"
+                >
+                  0
+                </td>
+                <td class="py-4 text-right font-body text-sm text-accent-amber">
+                  14
+                </td>
+              </tr>
+              <tr class="border-b border-silver-600 bg-carbon-800">
+                <td class="py-4 pr-6 font-display text-xl text-silver-600">
+                  13
+                </td>
+                <td class="py-4 pr-6 font-body text-sm text-accent-white">
+                  Nico Hulkenberg
+                </td>
+                <td class="py-4 pr-6 font-body text-sm text-accent-white">
+                  Audi
+                </td>
+                <td
+                  class="py-4 pr-6 text-right font-body text-sm text-accent-white"
+                >
+                  0
+                </td>
+                <td class="py-4 text-right font-body text-sm text-accent-amber">
+                  12
+                </td>
+              </tr>
+              <tr class="border-b border-silver-600 bg-carbon-900">
+                <td class="py-4 pr-6 font-display text-xl text-silver-600">
+                  14
+                </td>
+                <td class="py-4 pr-6 font-body text-sm text-accent-white">
+                  Alexander Albon
+                </td>
+                <td class="py-4 pr-6 font-body text-sm text-accent-white">
+                  Williams
+                </td>
+                <td
+                  class="py-4 pr-6 text-right font-body text-sm text-accent-white"
+                >
+                  0
+                </td>
+                <td class="py-4 text-right font-body text-sm text-accent-amber">
+                  10
+                </td>
+              </tr>
+              <tr class="border-b border-silver-600 bg-carbon-800">
+                <td class="py-4 pr-6 font-display text-xl text-silver-600">
+                  15
+                </td>
+                <td class="py-4 pr-6 font-body text-sm text-accent-white">
+                  Esteban Ocon
+                </td>
+                <td class="py-4 pr-6 font-body text-sm text-accent-white">
+                  Haas
+                </td>
+                <td
+                  class="py-4 pr-6 text-right font-body text-sm text-accent-white"
+                >
+                  0
+                </td>
+                <td class="py-4 text-right font-body text-sm text-accent-amber">
+                  8
+                </td>
+              </tr>
+              <tr class="border-b border-silver-600 bg-carbon-900">
+                <td class="py-4 pr-6 font-display text-xl text-silver-600">
+                  16
+                </td>
+                <td class="py-4 pr-6 font-body text-sm text-accent-white">
+                  Liam Lawson
+                </td>
+                <td class="py-4 pr-6 font-body text-sm text-accent-white">
+                  Racing Bulls
+                </td>
+                <td
+                  class="py-4 pr-6 text-right font-body text-sm text-accent-white"
+                >
+                  0
+                </td>
+                <td class="py-4 text-right font-body text-sm text-accent-amber">
+                  6
+                </td>
+              </tr>
+              <tr class="border-b border-silver-600 bg-carbon-800">
+                <td class="py-4 pr-6 font-display text-xl text-silver-600">
+                  17
+                </td>
+                <td class="py-4 pr-6 font-body text-sm text-accent-white">
+                  Oliver Bearman
+                </td>
+                <td class="py-4 pr-6 font-body text-sm text-accent-white">
+                  Haas
+                </td>
+                <td
+                  class="py-4 pr-6 text-right font-body text-sm text-accent-white"
+                >
+                  0
+                </td>
+                <td class="py-4 text-right font-body text-sm text-accent-amber">
+                  4
+                </td>
+              </tr>
+              <tr class="border-b border-silver-600 bg-carbon-900">
+                <td class="py-4 pr-6 font-display text-xl text-silver-600">
+                  18
+                </td>
+                <td class="py-4 pr-6 font-body text-sm text-accent-white">
+                  Gabriel Bortoleto
+                </td>
+                <td class="py-4 pr-6 font-body text-sm text-accent-white">
+                  Audi
+                </td>
+                <td
+                  class="py-4 pr-6 text-right font-body text-sm text-accent-white"
+                >
+                  0
+                </td>
+                <td class="py-4 text-right font-body text-sm text-accent-amber">
+                  3
+                </td>
+              </tr>
+              <tr class="border-b border-silver-600 bg-carbon-800">
+                <td class="py-4 pr-6 font-display text-xl text-silver-600">
+                  19
+                </td>
+                <td class="py-4 pr-6 font-body text-sm text-accent-white">
+                  Franco Colapinto
+                </td>
+                <td class="py-4 pr-6 font-body text-sm text-accent-white">
+                  Alpine
+                </td>
+                <td
+                  class="py-4 pr-6 text-right font-body text-sm text-accent-white"
+                >
+                  0
+                </td>
+                <td class="py-4 text-right font-body text-sm text-accent-amber">
+                  2
+                </td>
+              </tr>
+              <tr class="border-b border-silver-600 bg-carbon-900">
+                <td class="py-4 pr-6 font-display text-xl text-silver-600">
+                  20
+                </td>
+                <td class="py-4 pr-6 font-body text-sm text-accent-white">
+                  Arvid Lindblad
+                </td>
+                <td class="py-4 pr-6 font-body text-sm text-accent-white">
+                  Racing Bulls
+                </td>
+                <td
+                  class="py-4 pr-6 text-right font-body text-sm text-accent-white"
+                >
+                  0
+                </td>
+                <td class="py-4 text-right font-body text-sm text-accent-amber">
+                  1
+                </td>
+              </tr>
+              <tr class="border-b border-silver-600 bg-carbon-800">
+                <td class="py-4 pr-6 font-display text-xl text-silver-600">
+                  21
+                </td>
+                <td class="py-4 pr-6 font-body text-sm text-accent-white">
+                  Valtteri Bottas
+                </td>
+                <td class="py-4 pr-6 font-body text-sm text-accent-white">
+                  Cadillac
+                </td>
+                <td
+                  class="py-4 pr-6 text-right font-body text-sm text-accent-white"
+                >
+                  0
+                </td>
+                <td class="py-4 text-right font-body text-sm text-accent-amber">
+                  0
+                </td>
+              </tr>
+              <tr class="border-b border-silver-600 bg-carbon-900">
+                <td class="py-4 pr-6 font-display text-xl text-silver-600">
+                  22
+                </td>
+                <td class="py-4 pr-6 font-body text-sm text-accent-white">
+                  Sergio Pérez
+                </td>
+                <td class="py-4 pr-6 font-body text-sm text-accent-white">
+                  Cadillac
+                </td>
+                <td
+                  class="py-4 pr-6 text-right font-body text-sm text-accent-white"
+                >
+                  0
+                </td>
+                <td class="py-4 text-right font-body text-sm text-accent-amber">
+                  0
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div id="panel-constructors" class="hidden">
+          <table class="w-full border-collapse">
+            <thead>
+              <tr class="border-b border-silver-600">
+                <th
+                  class="w-12 py-3 pr-6 text-left font-body text-xs uppercase tracking-widest text-silver-400"
+                >
+                  Pos
+                </th>
+                <th
+                  class="py-3 pr-6 text-left font-body text-xs uppercase tracking-widest text-silver-400"
+                >
+                  Team
+                </th>
+                <th
+                  class="w-16 py-3 pr-6 text-right font-body text-xs uppercase tracking-widest text-silver-400"
+                >
+                  Wins
+                </th>
+                <th
+                  class="w-20 py-3 text-right font-body text-xs uppercase tracking-widest text-silver-400"
+                >
+                  Points
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                class="border-b border-silver-600 bg-carbon-800 border-l-2 border-l-accent-amber"
+              >
+                <td class="py-4 pr-6 font-display text-xl text-silver-600">
+                  1
+                </td>
+                <td class="py-4 pr-6 font-body text-sm text-accent-white">
+                  McLaren
+                </td>
+                <td
+                  class="py-4 pr-6 text-right font-body text-sm text-accent-white"
+                >
+                  1
+                </td>
+                <td class="py-4 text-right font-body text-sm text-accent-amber">
+                  178
+                </td>
+              </tr>
+              <tr class="border-b border-silver-600 bg-carbon-900">
+                <td class="py-4 pr-6 font-display text-xl text-silver-600">
+                  2
+                </td>
+                <td class="py-4 pr-6 font-body text-sm text-accent-white">
+                  Ferrari
+                </td>
+                <td
+                  class="py-4 pr-6 text-right font-body text-sm text-accent-white"
+                >
+                  0
+                </td>
+                <td class="py-4 text-right font-body text-sm text-accent-amber">
+                  148
+                </td>
+              </tr>
+              <tr class="border-b border-silver-600 bg-carbon-800">
+                <td class="py-4 pr-6 font-display text-xl text-silver-600">
+                  3
+                </td>
+                <td class="py-4 pr-6 font-body text-sm text-accent-white">
+                  Mercedes
+                </td>
+                <td
+                  class="py-4 pr-6 text-right font-body text-sm text-accent-white"
+                >
+                  0
+                </td>
+                <td class="py-4 text-right font-body text-sm text-accent-amber">
+                  117
+                </td>
+              </tr>
+              <tr class="border-b border-silver-600 bg-carbon-900">
+                <td class="py-4 pr-6 font-display text-xl text-silver-600">
+                  4
+                </td>
+                <td class="py-4 pr-6 font-body text-sm text-accent-white">
+                  Red Bull Racing
+                </td>
+                <td
+                  class="py-4 pr-6 text-right font-body text-sm text-accent-white"
+                >
+                  1
+                </td>
+                <td class="py-4 text-right font-body text-sm text-accent-amber">
+                  117
+                </td>
+              </tr>
+              <tr class="border-b border-silver-600 bg-carbon-800">
+                <td class="py-4 pr-6 font-display text-xl text-silver-600">
+                  5
+                </td>
+                <td class="py-4 pr-6 font-body text-sm text-accent-white">
+                  Williams
+                </td>
+                <td
+                  class="py-4 pr-6 text-right font-body text-sm text-accent-white"
+                >
+                  0
+                </td>
+                <td class="py-4 text-right font-body text-sm text-accent-amber">
+                  58
+                </td>
+              </tr>
+              <tr class="border-b border-silver-600 bg-carbon-900">
+                <td class="py-4 pr-6 font-display text-xl text-silver-600">
+                  6
+                </td>
+                <td class="py-4 pr-6 font-body text-sm text-accent-white">
+                  Aston Martin
+                </td>
+                <td
+                  class="py-4 pr-6 text-right font-body text-sm text-accent-white"
+                >
+                  0
+                </td>
+                <td class="py-4 text-right font-body text-sm text-accent-amber">
+                  45
+                </td>
+              </tr>
+              <tr class="border-b border-silver-600 bg-carbon-800">
+                <td class="py-4 pr-6 font-display text-xl text-silver-600">
+                  7
+                </td>
+                <td class="py-4 pr-6 font-body text-sm text-accent-white">
+                  Alpine
+                </td>
+                <td
+                  class="py-4 pr-6 text-right font-body text-sm text-accent-white"
+                >
+                  0
+                </td>
+                <td class="py-4 text-right font-body text-sm text-accent-amber">
+                  26
+                </td>
+              </tr>
+              <tr class="border-b border-silver-600 bg-carbon-900">
+                <td class="py-4 pr-6 font-display text-xl text-silver-600">
+                  8
+                </td>
+                <td class="py-4 pr-6 font-body text-sm text-accent-white">
+                  Audi
+                </td>
+                <td
+                  class="py-4 pr-6 text-right font-body text-sm text-accent-white"
+                >
+                  0
+                </td>
+                <td class="py-4 text-right font-body text-sm text-accent-amber">
+                  15
+                </td>
+              </tr>
+              <tr class="border-b border-silver-600 bg-carbon-800">
+                <td class="py-4 pr-6 font-display text-xl text-silver-600">
+                  9
+                </td>
+                <td class="py-4 pr-6 font-body text-sm text-accent-white">
+                  Haas
+                </td>
+                <td
+                  class="py-4 pr-6 text-right font-body text-sm text-accent-white"
+                >
+                  0
+                </td>
+                <td class="py-4 text-right font-body text-sm text-accent-amber">
+                  12
+                </td>
+              </tr>
+              <tr class="border-b border-silver-600 bg-carbon-900">
+                <td class="py-4 pr-6 font-display text-xl text-silver-600">
+                  10
+                </td>
+                <td class="py-4 pr-6 font-body text-sm text-accent-white">
+                  Racing Bulls
+                </td>
+                <td
+                  class="py-4 pr-6 text-right font-body text-sm text-accent-white"
+                >
+                  0
+                </td>
+                <td class="py-4 text-right font-body text-sm text-accent-amber">
+                  7
+                </td>
+              </tr>
+              <tr class="border-b border-silver-600 bg-carbon-800">
+                <td class="py-4 pr-6 font-display text-xl text-silver-600">
+                  11
+                </td>
+                <td class="py-4 pr-6 font-body text-sm text-accent-white">
+                  Cadillac
+                </td>
+                <td
+                  class="py-4 pr-6 text-right font-body text-sm text-accent-white"
+                >
+                  0
+                </td>
+                <td class="py-4 text-right font-body text-sm text-accent-amber">
+                  0
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
     </section>
 
@@ -110,7 +794,7 @@
             Data provided by the Ergast Motor Racing API
           </p>
           <p class="font-body text-xs text-silver-600">
-            © 2025 F1 Decoded. Fan project — not affiliated with Formula 1.
+            © 2026 F1 Decoded. Fan project — not affiliated with Formula 1.
           </p>
         </div>
       </div>
