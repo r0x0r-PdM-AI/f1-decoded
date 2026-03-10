@@ -1,0 +1,15 @@
+@keyframes ticker-scroll {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+#ticker-track {
+  display: flex;
+  width: max-content;
+  animation: ticker-scroll 30s linear infinite;
+}
+#ticker-track.ticker-paused {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  #ticker-track { animation: none; }
+}

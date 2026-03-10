@@ -20,7 +20,7 @@
 | ----- | ------------------------ | ----------- |
 | 1     | Visual Shell             | ✅ Complete |
 | 2     | Hardcoded Content        | ✅ Complete |
-| 3     | JavaScript Interactivity | To Do       |
+| 3     | JavaScript Interactivity | ✅ Complete |
 | 4     | Flask Templating         | To Do       |
 | 5     | Real Data Layer          | To Do       |
 | 6     | Database Integration     | To Do       |
@@ -76,6 +76,38 @@ F1 Decoded [logo] | Dashboard · Drivers · Teams · Calendar · Standings
 - No backend or API
 - No data — all content is placeholder
 - No My Dashboard / user account nav item yet (added in Stage 7)
+
+---
+
+## Stage 1 — Completion Notes
+
+**Pages delivered:**
+
+- `index.html` — Full homepage: nav, hero, championship snapshot, next race preview, news cards, footer
+- `drivers.html`, `teams.html`, `calendar.html`, `standings.html` — Nav + page header shell + footer
+
+**Tailwind fluency built:**
+
+- Custom token usage across all pages — carbon, silver, accent namespaces
+- Responsive prefixes (`lg:`) and their viewport behaviour
+- Arbitrary values (`grid-cols-[180px_1fr]`)
+- Compile step understanding — watch process, browser cache behaviour
+- Background alternation pattern for visual depth — carbon-950 / carbon-900 / carbon-800
+
+**Key decisions made during Stage 1:**
+
+- Accent color shifted away from Ferrari red to avoid team color collision in Stage 2
+- Typography: all caps for labels and UI, title case for proper names
+- Nav padding locked at `px-6 lg:px-8` — standard editorial
+- Leader card: explicit four-side borders to avoid Tailwind class conflict
+- Copy/adapt pattern used for inner pages — not Copilot generation
+
+**Dev environment confirmed:**
+
+- Tailwind watch + Live Server running in parallel
+- Edit → compile → reload loop under 1 second
+
+**Tailwind comfort at Stage 1 close:** 3.5 / 5
 
 ---
 
@@ -144,6 +176,8 @@ team: {
 - Table row alternation: `even:bg-carbon-900`
 - Driver grid density: `grid-cols-2 lg:grid-cols-4`
 
+---
+
 ## Stage 2 — Completion Notes
 
 **Pages delivered:**
@@ -173,6 +207,120 @@ team: {
 - Homepage hero data reflects placeholder state — will be corrected when real data sourced in Stage 5
 
 **Tailwind comfort at Stage 2 close:** 4 / 5
+
+---
+
+## Stage 3 — JavaScript Interactivity
+
+### Interactions Built
+
+| #   | Interaction          | File(s)                                                    | Pattern                                       |
+| --- | -------------------- | ---------------------------------------------------------- | --------------------------------------------- |
+| 1   | Standings tab toggle | `standings.html`, `js/standings.js`                        | `data-active` state attribute, class toggling |
+| 2   | Mobile hamburger nav | All pages, `js/nav.js`                                     | `nav-open` class, shared JS file              |
+| 3   | Driver filter        | Removed — see Navigation Architecture below                | —                                             |
+| 4   | Calendar auto-scroll | `calendar.html`, `js/calendar.js`                          | `data-status` attribute, `scrollIntoView`     |
+| 5   | News ticker          | `index.html` + all pages, `js/ticker.js`, `css/ticker.css` | CSS keyframe animation, JS pause/resume       |
+
+### JavaScript Files
+
+| File              | Scope            | Purpose                                            |
+| ----------------- | ---------------- | -------------------------------------------------- |
+| `js/nav.js`       | All pages        | Hamburger toggle, mobile menu open/close           |
+| `js/standings.js` | `standings.html` | Tab toggle between Drivers and Constructors panels |
+| `js/calendar.js`  | `calendar.html`  | Auto-scroll to previous race on page load          |
+| `js/ticker.js`    | All pages        | Ticker duplication, animation pause/resume         |
+
+### Shared CSS
+
+- `css/ticker.css` — extracted from `index.html` and linked across all pages. First shared stylesheet in the project. Previews the modularisation that Flask templates will complete in Stage 4.
+
+### Navigation Architecture Decision
+
+Driver filter by team was removed. Rationale: 22 drivers is a small, scannable grid — a filter UI adds more friction than it solves.
+
+Replaced with a navigation-by-relationship architecture:
+
+- `teams.html` — each team card is clickable → navigates to **team detail page**
+- Team detail page — shows team info + current drivers, each driver card clickable → navigates to **driver detail page**
+- `drivers.html` — each driver card is clickable → navigates to same **driver detail page** (same destination, different entry point)
+
+Two entry points, one destination. Driver detail page is the canonical page for a driver. Implementation deferred to Stage 4+.
+
+### Calendar Status Model
+
+Four `data-status` values defined on calendar row elements:
+
+| Value      | Meaning                                                           |
+| ---------- | ----------------------------------------------------------------- |
+| `past`     | Race has happened, no special significance                        |
+| `previous` | Most recent completed race — scroll anchor and future data target |
+| `next`     | Next upcoming race — highlighted treatment                        |
+| `upcoming` | Future races, standard treatment                                  |
+
+**Stage 3:** Status values hardcoded in HTML.
+**Stage 5:** Flask derives status dynamically at render time by comparing race dates against `date.today()`. No batch jobs. No stale flags. The `data-status` attribute and JS scroll logic require no changes — only the data source changes.
+
+### Ticker Design Decisions
+
+**Placement:** Global position on all pages, immediately below nav and above page content. Rationale: ticker contains time-sensitive status-level information (breaking news, live session, next race) — this is global site context, not page content.
+
+**Three content slots (in priority order):**
+
+1. **Breaking news** — most important headline at the time
+2. **Live or most recent session status** — e.g. `Last Session: AUS Race — 1. Norris · 2. Piastri · 3. Leclerc`
+3. **Next race countdown facts** — e.g. `Next Race: Chinese GP · Shanghai · 15 Mar 2026 · Last Winner: Verstappen`
+
+When a session is live, session status floats to position 1.
+
+**Ticker is not clickable.** Pauses on hover (desktop) and touch/hold (mobile). Resumes after a 2.5 second grace period on release — giving the user time to read before auto-scroll resumes.
+
+**Drag-to-scroll** (desktop and touch) deferred to Stage 9. The CSS animation + JS transform interaction requires stateful component architecture to implement cleanly. React is the right layer for this.
+
+**`prefers-reduced-motion`** respected — animation disabled for users with motion sensitivity OS setting.
+
+### Ticker vs News Cards — Distinct Purposes
+
+Both surfaces are intentional and serve different purposes:
+
+- **Ticker** — ambient, continuous, data-oriented. Championship deltas, session status, race countdowns. User absorbs without stopping.
+- **News cards** — curated, editorial, click-to-read. Featured race reports, driver news, technical analysis. User stops and engages.
+
+Content in each surface will be distinct when real data is introduced in Stage 5.
+
+### Stage 3 — Completion Notes
+
+**New JS patterns introduced:**
+
+- `addEventListener` for click, mouseenter, mouseleave, touchstart, touchend, resize
+- `classList.add`, `classList.remove`, `classList.toggle` for state-driven appearance
+- State via `data-*` attributes — decouples JS state from CSS appearance
+- Null check wrappers — defensive practice for shared scripts
+- Guard clauses via `dataset` attribute checks
+- `scrollIntoView` with `behavior: smooth` and `block: start`
+- CSS `@keyframes` animation controlled by JS class toggling
+- `DOMMatrix` for reading computed transform values
+- `cloneNode(true)` for DOM duplication
+- Shared JS files across multiple pages (`nav.js`, `ticker.js`)
+- Shared CSS file (`ticker.css`) — first modular asset
+
+**Key decisions made during Stage 3:**
+
+- `nav-open` class pattern chosen over `hidden` toggle to avoid conflict with Tailwind's `lg:flex` responsive utility
+- Ticker CSS extracted to shared file to avoid maintaining identical `<style>` blocks across five pages — previews Flask template modularity
+- Driver filter removed in favour of navigation-by-relationship architecture
+- Calendar filter removed — smart scroll default solves the UX problem without UI mechanics
+- Ticker drag-from-position deferred to Stage 9 React rebuild
+- Sticky nav flagged for Stage 10 polish
+
+**Deferred to future stages:**
+
+- Team → team detail → driver detail navigation (Stage 4+)
+- Calendar `data-status` derived dynamically from race dates (Stage 5)
+- Ticker drag-from-position resume (Stage 9)
+- Sticky nav (Stage 10)
+
+**JS comfort at Stage 3 close:** 4.5 / 5
 
 ---
 
@@ -216,7 +364,7 @@ Two separate colour namespaces — site UI accent and team identity colours — 
 
 #### Team Identity Tokens _(defined in Stage 2)_
 
-Team colours will be defined as a separate `team.*` namespace in `tailwind.config.js` when driver and team cards are built. No team colours in Stage 1.
+Team colours defined as a separate `team.*` namespace in `tailwind.config.js`.
 
 ---
 
@@ -240,6 +388,13 @@ f1-decoded/
 │   └── input.css        ← Tailwind directives (@tailwind base/components/utilities)
 ├── dist/
 │   └── output.css       ← Compiled output — referenced by HTML files
+├── css/
+│   └── ticker.css       ← Shared ticker animation styles — referenced by all pages
+├── js/
+│   ├── nav.js           ← Shared hamburger nav — referenced by all pages
+│   ├── ticker.js        ← Shared ticker behaviour — referenced by all pages
+│   ├── standings.js     ← Tab toggle — standings.html only
+│   └── calendar.js      ← Auto-scroll — calendar.html only
 ├── tailwind.config.js   ← Custom tokens defined here
 ├── package.json
 └── assets/
@@ -248,10 +403,7 @@ f1-decoded/
 
 ### tailwind.config.js Token Definitions
 
-Custom tokens registered under `theme.extend` so Tailwind's defaults remain available.
-
 ```js
-// tailwind.config.js
 module.exports = {
   content: ["./*.html"],
   theme: {
@@ -299,43 +451,17 @@ module.exports = {
 
 ## Open Decisions
 
-| Decision                  | Status              | Notes                                                  |
-| ------------------------- | ------------------- | ------------------------------------------------------ |
-| Team colour palette       | Resolved in Stage 2 | Team palette locked under `team.*` tokens              |
-| News card image treatment | Resolved in Stage 2 | No images on news cards — headline + category tag only |
-| Mobile nav behaviour      | Deferred to Stage 3 | Hamburger toggle requires JavaScript                   |
-| My Dashboard nav item     | Deferred to Stage 7 | Added when user accounts are introduced                |
+| Decision                            | Status               | Notes                                                                                         |
+| ----------------------------------- | -------------------- | --------------------------------------------------------------------------------------------- |
+| Team colour palette                 | Resolved in Stage 2  | Team palette locked under `team.*` tokens                                                     |
+| News card image treatment           | Resolved in Stage 2  | No images on news cards — headline + category tag only                                        |
+| Mobile nav behaviour                | Resolved in Stage 3  | `nav-open` class pattern, shared `js/nav.js`                                                  |
+| My Dashboard nav item               | Deferred to Stage 7  | Added when user accounts are introduced                                                       |
+| Team → driver detail navigation     | Deferred to Stage 4+ | team card → team detail page → driver detail page; drivers.html → same driver detail page     |
+| Calendar status derived dynamically | Deferred to Stage 5  | Python derives `previous/next/upcoming/past` at render time from race dates vs `date.today()` |
+| Ticker drag-from-position resume    | Deferred to Stage 9  | CSS animation + JS transform conflict — cleaner in React stateful component                   |
+| Sticky nav                          | Deferred to Stage 10 | Polish item — `position: sticky` + z-index management with mobile menu                        |
 
 ---
 
-_Last updated: Stage 2 complete — March 2026_
-
-## Stage 1 — Completion Notes
-
-**Pages delivered:**
-
-- `index.html` — Full homepage: nav, hero, championship snapshot, next race preview, news cards, footer
-- `drivers.html`, `teams.html`, `calendar.html`, `standings.html` — Nav + page header shell + footer
-
-**Tailwind fluency built:**
-
-- Custom token usage across all pages — carbon, silver, accent namespaces
-- Responsive prefixes (`lg:`) and their viewport behaviour
-- Arbitrary values (`grid-cols-[180px_1fr]`)
-- Compile step understanding — watch process, browser cache behaviour
-- Background alternation pattern for visual depth — carbon-950 / carbon-900 / carbon-800
-
-**Key decisions made during Stage 1:**
-
-- Accent color shifted away from Ferrari red to avoid team color collision in Stage 2
-- Typography: all caps for labels and UI, title case for proper names
-- Nav padding locked at `px-6 lg:px-8` — standard editorial
-- Leader card: explicit four-side borders to avoid Tailwind class conflict
-- Copy/adapt pattern used for inner pages — not Copilot generation
-
-**Dev environment confirmed:**
-
-- Tailwind watch + Live Server running in parallel
-- Edit → compile → reload loop under 1 second
-
-**Tailwind comfort at Stage 1 close:** 3.5 / 5
+_Last updated: Stage 3 complete — March 2026_

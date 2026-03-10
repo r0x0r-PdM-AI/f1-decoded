@@ -11,18 +11,38 @@
       rel="stylesheet"
     />
     <link rel="stylesheet" href="dist/output.css" />
+    <link rel="stylesheet" href="css/ticker.css" />
+    <style>
+      #nav-links.nav-open {
+        display: flex;
+        flex-direction: column;
+        gap: 1.5rem;
+        padding: 1.5rem 1.5rem;
+        width: 100%;
+        position: absolute;
+        top: 100%;
+        left: 0;
+        background-color: #1a1a1a;
+        z-index: 50;
+      }
+    </style>
   </head>
   <body>
     <nav class="w-full bg-carbon-800">
       <div
-        class="mx-auto flex w-full max-w-7xl items-center justify-between px-6 py-5 lg:px-8"
+        class="mx-auto relative flex w-full max-w-7xl items-center justify-between px-6 py-5 lg:px-8"
       >
         <a
           href="index.html"
           class="font-display text-2xl uppercase tracking-wide text-accent-white"
           >F1 Decoded</a
         >
-        <div class="flex items-center gap-8">
+        <button id="nav-toggle" class="lg:hidden flex flex-col gap-1.5 p-2">
+          <span class="block w-6 h-0.5 bg-silver-400"></span>
+          <span class="block w-6 h-0.5 bg-silver-400"></span>
+          <span class="block w-6 h-0.5 bg-silver-400"></span>
+        </button>
+        <div id="nav-links" class="hidden lg:flex lg:items-center lg:gap-8">
           <a
             href="index.html"
             class="font-body text-sm uppercase tracking-widest text-silver-400 transition-colors hover:text-silver-100"
@@ -52,6 +72,18 @@
       </div>
     </nav>
 
+    <section id="ticker-section" class="w-full bg-carbon-800 border-b border-silver-600 overflow-hidden py-3">
+      <div id="ticker-track">
+        <div id="ticker-content">
+          <span class="font-body text-xs uppercase tracking-widest text-silver-400 mx-6">Breaking: Early Standings Signal Three-Way Title Fight In 2026</span>
+          <span class="ticker-separator">·</span>
+          <span class="font-body text-xs uppercase tracking-widest text-silver-400 mx-6">Last Session: AUS Race — 1. Norris · 2. Piastri · 3. Leclerc</span>
+          <span class="ticker-separator">·</span>
+          <span class="font-body text-xs uppercase tracking-widest text-silver-400 mx-6">Next Race: Chinese GP · Shanghai · 15 Mar 2026 · Last Winner: Verstappen</span>
+        </div>
+      </div>
+    </section>
+
     <section class="w-full border-t border-silver-600 bg-carbon-950 py-16">
       <div class="mx-auto w-full max-w-7xl px-6 lg:px-8">
         <h1 class="font-display text-5xl uppercase text-accent-white">
@@ -70,6 +102,7 @@
         <div class="flex flex-col gap-0">
           <a
             href="#"
+            data-status="past"
             class="block border-b border-silver-600 bg-carbon-950 px-6 py-4 hover:bg-carbon-800 transition-colors"
           >
             <div class="flex items-center justify-between">
@@ -100,6 +133,7 @@
 
           <a
             href="#"
+            data-status="past"
             class="block border-b border-silver-600 border-l-4 border-l-accent-amber bg-carbon-800 px-6 py-6 hover:bg-carbon-700 transition-colors"
           >
             <div class="flex items-center justify-between">
@@ -130,6 +164,7 @@
 
           <a
             href="#"
+            data-status="past"
             class="block border-b border-silver-600 bg-carbon-950 px-6 py-4 hover:bg-carbon-800 transition-colors"
           >
             <div class="flex items-center justify-between">
@@ -160,6 +195,7 @@
 
           <a
             href="#"
+            data-status="past"
             class="block border-b border-silver-600 bg-carbon-950 px-6 py-4 hover:bg-carbon-800 transition-colors"
           >
             <div class="flex items-center justify-between">
@@ -190,6 +226,7 @@
 
           <a
             href="#"
+            data-status="past"
             class="block border-b border-silver-600 bg-carbon-950 px-6 py-4 hover:bg-carbon-800 transition-colors"
           >
             <div class="flex items-center justify-between">
@@ -220,6 +257,7 @@
 
           <a
             href="#"
+            data-status="past"
             class="block border-b border-silver-600 bg-carbon-950 px-6 py-4 hover:bg-carbon-800 transition-colors"
           >
             <div class="flex items-center justify-between">
@@ -250,6 +288,7 @@
 
           <a
             href="#"
+            data-status="previous"
             class="block border-b border-silver-600 bg-carbon-950 px-6 py-4 hover:bg-carbon-800 transition-colors"
           >
             <div class="flex items-center justify-between">
@@ -280,6 +319,7 @@
 
           <a
             href="#"
+            data-status="next"
             class="block border-b border-silver-600 bg-carbon-950 px-6 py-4 hover:bg-carbon-800 transition-colors"
           >
             <div class="flex items-center justify-between">
@@ -310,6 +350,7 @@
 
           <a
             href="#"
+            data-status="upcoming"
             class="block border-b border-silver-600 bg-carbon-950 px-6 py-4 hover:bg-carbon-800 transition-colors"
           >
             <div class="flex items-center justify-between">
@@ -340,6 +381,7 @@
 
           <a
             href="#"
+            data-status="upcoming"
             class="block border-b border-silver-600 bg-carbon-950 px-6 py-4 hover:bg-carbon-800 transition-colors"
           >
             <div class="flex items-center justify-between">
@@ -370,6 +412,7 @@
 
           <a
             href="#"
+            data-status="upcoming"
             class="block border-b border-silver-600 bg-carbon-950 px-6 py-4 hover:bg-carbon-800 transition-colors"
           >
             <div class="flex items-center justify-between">
@@ -400,6 +443,7 @@
 
           <a
             href="#"
+            data-status="upcoming"
             class="block border-b border-silver-600 bg-carbon-950 px-6 py-4 hover:bg-carbon-800 transition-colors"
           >
             <div class="flex items-center justify-between">
@@ -430,6 +474,7 @@
 
           <a
             href="#"
+            data-status="upcoming"
             class="block border-b border-silver-600 bg-carbon-950 px-6 py-4 hover:bg-carbon-800 transition-colors"
           >
             <div class="flex items-center justify-between">
@@ -460,6 +505,7 @@
 
           <a
             href="#"
+            data-status="upcoming"
             class="block border-b border-silver-600 bg-carbon-950 px-6 py-4 hover:bg-carbon-800 transition-colors"
           >
             <div class="flex items-center justify-between">
@@ -490,6 +536,7 @@
 
           <a
             href="#"
+            data-status="upcoming"
             class="block border-b border-silver-600 bg-carbon-950 px-6 py-4 hover:bg-carbon-800 transition-colors"
           >
             <div class="flex items-center justify-between">
@@ -520,6 +567,7 @@
 
           <a
             href="#"
+            data-status="upcoming"
             class="block border-b border-silver-600 bg-carbon-950 px-6 py-4 hover:bg-carbon-800 transition-colors"
           >
             <div class="flex items-center justify-between">
@@ -550,6 +598,7 @@
 
           <a
             href="#"
+            data-status="upcoming"
             class="block border-b border-silver-600 bg-carbon-950 px-6 py-4 hover:bg-carbon-800 transition-colors"
           >
             <div class="flex items-center justify-between">
@@ -580,6 +629,7 @@
 
           <a
             href="#"
+            data-status="upcoming"
             class="block border-b border-silver-600 bg-carbon-950 px-6 py-4 hover:bg-carbon-800 transition-colors"
           >
             <div class="flex items-center justify-between">
@@ -610,6 +660,7 @@
 
           <a
             href="#"
+            data-status="upcoming"
             class="block border-b border-silver-600 bg-carbon-950 px-6 py-4 hover:bg-carbon-800 transition-colors"
           >
             <div class="flex items-center justify-between">
@@ -640,6 +691,7 @@
 
           <a
             href="#"
+            data-status="upcoming"
             class="block border-b border-silver-600 bg-carbon-950 px-6 py-4 hover:bg-carbon-800 transition-colors"
           >
             <div class="flex items-center justify-between">
@@ -670,6 +722,7 @@
 
           <a
             href="#"
+            data-status="upcoming"
             class="block border-b border-silver-600 bg-carbon-950 px-6 py-4 hover:bg-carbon-800 transition-colors"
           >
             <div class="flex items-center justify-between">
@@ -700,6 +753,7 @@
 
           <a
             href="#"
+            data-status="upcoming"
             class="block border-b border-silver-600 bg-carbon-950 px-6 py-4 hover:bg-carbon-800 transition-colors"
           >
             <div class="flex items-center justify-between">
@@ -730,6 +784,7 @@
 
           <a
             href="#"
+            data-status="upcoming"
             class="block border-b border-silver-600 bg-carbon-950 px-6 py-4 hover:bg-carbon-800 transition-colors"
           >
             <div class="flex items-center justify-between">
@@ -760,6 +815,7 @@
 
           <a
             href="#"
+            data-status="upcoming"
             class="block border-b border-silver-600 bg-carbon-950 px-6 py-4 hover:bg-carbon-800 transition-colors"
           >
             <div class="flex items-center justify-between">
@@ -841,5 +897,8 @@
         </div>
       </div>
     </footer>
+    <script src="js/nav.js"></script>
+    <script src="js/calendar.js"></script>
+    <script src="js/ticker.js"></script>
   </body>
 </html>
