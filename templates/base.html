@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{% block title %}F1 Decoded{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,400;0,600;0,700;1,400;1,600;1,700&family=Inter:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='dist/output.css') }}"
+    />
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='css/ticker.css') }}"
+    />
+    <style>
+      #nav-links.nav-open {
+        display: flex;
+        flex-direction: column;
+        gap: 1.5rem;
+        padding: 1.5rem 1.5rem;
+        width: 100%;
+        position: absolute;
+        top: 100%;
+        left: 0;
+        background-color: #1a1a1a;
+        z-index: 50;
+      }
+    </style>
+  </head>
+  <body class="bg-carbon-950 text-silver-100 font-body">
+    <nav class="w-full bg-carbon-800">
+      <div
+        class="mx-auto flex w-full max-w-7xl items-center justify-between relative px-6 py-5 lg:px-8"
+      >
+        <a
+          href="{{ url_for('index') }}"
+          class="font-display text-2xl uppercase tracking-wide text-accent-white"
+          >F1 Decoded</a
+        >
+        <button id="nav-toggle" class="lg:hidden flex flex-col gap-1.5 p-2">
+          <span class="block w-6 h-0.5 bg-silver-400"></span>
+          <span class="block w-6 h-0.5 bg-silver-400"></span>
+          <span class="block w-6 h-0.5 bg-silver-400"></span>
+        </button>
+        <div id="nav-links" class="hidden lg:flex lg:items-center lg:gap-8">
+          <a
+            href="{{ url_for('index') }}"
+            class="font-body text-sm uppercase tracking-widest {% if request.endpoint == 'index' %}border-b-2 border-accent-amber pb-1 text-accent-white{% else %}text-silver-400 transition-colors hover:text-silver-100{% endif %}"
+            >Dashboard</a
+          >
+          <a
+            href="{{ url_for('drivers_list') }}"
+            class="font-body text-sm uppercase tracking-widest {% if request.endpoint == 'drivers_list' %}border-b-2 border-accent-amber pb-1 text-accent-white{% else %}text-silver-400 transition-colors hover:text-silver-100{% endif %}"
+            >Drivers</a
+          >
+          <a
+            href="{{ url_for('teams_list') }}"
+            class="font-body text-sm uppercase tracking-widest {% if request.endpoint == 'teams_list' %}border-b-2 border-accent-amber pb-1 text-accent-white{% else %}text-silver-400 transition-colors hover:text-silver-100{% endif %}"
+            >Teams</a
+          >
+          <a
+            href="{{ url_for('calendar') }}"
+            class="font-body text-sm uppercase tracking-widest {% if request.endpoint == 'calendar' %}border-b-2 border-accent-amber pb-1 text-accent-white{% else %}text-silver-400 transition-colors hover:text-silver-100{% endif %}"
+            >Calendar</a
+          >
+          <a
+            href="{{ url_for('standings') }}"
+            class="font-body text-sm uppercase tracking-widest {% if request.endpoint == 'standings' %}border-b-2 border-accent-amber pb-1 text-accent-white{% else %}text-silver-400 transition-colors hover:text-silver-100{% endif %}"
+            >Standings</a
+          >
+        </div>
+      </div>
+    </nav>
+
+    <section
+      id="ticker-section"
+      class="w-full bg-carbon-800 border-b border-silver-600 overflow-hidden py-3"
+    >
+      <div id="ticker-track">
+        <div id="ticker-content">
+          <span
+            class="font-body text-xs uppercase tracking-widest text-silver-400 mx-6"
+            >Breaking: Early Standings Signal Three-Way Title Fight In
+            2026</span
+          >
+          <span class="ticker-separator">·</span>
+          <span
+            class="font-body text-xs uppercase tracking-widest text-silver-400 mx-6"
+            >Last Session: AUS Race — 1. Norris · 2. Piastri · 3. Leclerc</span
+          >
+          <span class="ticker-separator">·</span>
+          <span
+            class="font-body text-xs uppercase tracking-widest text-silver-400 mx-6"
+            >Next Race: Chinese GP · Shanghai · 15 Mar 2026 · Last Winner:
+            Verstappen</span
+          >
+        </div>
+      </div>
+    </section>
+
+    <main>{% block content %}{% endblock %}</main>
+
+    <footer class="w-full border-t border-silver-600 bg-carbon-800 py-10">
+      <div class="mx-auto w-full max-w-7xl px-6 lg:px-8">
+        <div class="flex items-center justify-between">
+          <a
+            href="{{ url_for('index') }}"
+            class="font-display text-xl uppercase tracking-wide text-accent-white"
+            >F1 Decoded</a
+          >
+
+          <div class="flex items-center gap-6">
+            <a
+              href="{{ url_for('index') }}"
+              class="font-body text-xs uppercase tracking-widest text-silver-400 transition-colors hover:text-silver-100"
+              >Dashboard</a
+            >
+            <a
+              href="{{ url_for('drivers_list') }}"
+              class="font-body text-xs uppercase tracking-widest text-silver-400 transition-colors hover:text-silver-100"
+              >Drivers</a
+            >
+            <a
+              href="{{ url_for('teams_list') }}"
+              class="font-body text-xs uppercase tracking-widest text-silver-400 transition-colors hover:text-silver-100"
+              >Teams</a
+            >
+            <a
+              href="{{ url_for('calendar') }}"
+              class="font-body text-xs uppercase tracking-widest text-silver-400 transition-colors hover:text-silver-100"
+              >Calendar</a
+            >
+            <a
+              href="{{ url_for('standings') }}"
+              class="font-body text-xs uppercase tracking-widest text-silver-400 transition-colors hover:text-silver-100"
+              >Standings</a
+            >
+          </div>
+        </div>
+
+        <div class="my-8 border-t border-silver-600"></div>
+
+        <div class="flex items-center justify-between">
+          <p class="font-body text-xs text-silver-400">
+            Data provided by the Ergast Motor Racing API
+          </p>
+          <p class="font-body text-xs text-silver-600">
+            © 2026 F1 Decoded. Fan project — not affiliated with Formula 1.
+          </p>
+        </div>
+      </div>
+    </footer>
+    <script src="{{ url_for('static', filename='js/nav.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/ticker.js') }}"></script>
+    {% block scripts %}{% endblock %}
+  </body>
+</html>

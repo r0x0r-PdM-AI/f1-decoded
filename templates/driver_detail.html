@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+
+{% block title %}{{ driver.name }} — F1 Decoded{% endblock %}
+
+{% block content %}
+<section class="w-full border-t border-silver-600 bg-carbon-950 py-16">
+  <div class="mx-auto w-full max-w-7xl px-6 lg:px-8">
+    <p class="font-body text-xs uppercase tracking-widest text-silver-400">
+      <a href="{{ url_for('drivers_list') }}" class="hover:text-silver-100 transition-colors">Drivers</a>
+      <span class="mx-2">/</span>
+      {{ driver.name }}
+    </p>
+    <h1
+      class="mt-4 font-display text-5xl uppercase text-accent-white"
+      style="border-left: 4px solid {{ driver.color }}; padding-left: 1rem;"
+    >
+      {{ driver.name }}
+    </h1>
+    <p class="mt-2 font-body text-sm uppercase tracking-widest text-silver-400">
+      No. {{ driver.number }} · {{ driver.nationality }} · {{ driver.team }}
+    </p>
+  </div>
+</section>
+
+<section class="w-full bg-carbon-900 py-16">
+  <div class="mx-auto w-full max-w-7xl px-6 lg:px-8">
+    <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div class="bg-carbon-800 border border-silver-600 p-6">
+        <p class="font-body text-xs uppercase tracking-widest text-silver-400">Points</p>
+        <p class="mt-2 font-display text-4xl text-accent-amber">{{ driver.points }}</p>
+      </div>
+      <div class="bg-carbon-800 border border-silver-600 p-6">
+        <p class="font-body text-xs uppercase tracking-widest text-silver-400">Wins</p>
+        <p class="mt-2 font-display text-4xl text-accent-white">{{ driver.wins }}</p>
+      </div>
+      <div class="bg-carbon-800 border border-silver-600 p-6">
+        <p class="font-body text-xs uppercase tracking-widest text-silver-400">Number</p>
+        <p class="mt-2 font-display text-4xl text-accent-white">{{ driver.number }}</p>
+      </div>
+      <div class="bg-carbon-800 border border-silver-600 p-6">
+        <p class="font-body text-xs uppercase tracking-widest text-silver-400">Nationality</p>
+        <p class="mt-2 font-display text-2xl text-accent-white">{{ driver.nationality }}</p>
+      </div>
+    </div>
+
+    <div class="mt-8 bg-carbon-800 border border-silver-600 p-6">
+      <p class="font-body text-xs uppercase tracking-widest text-silver-400">Constructor</p>
+      <a
+        href="{{ url_for('team_detail', team_id=driver.team_id) }}"
+        class="mt-2 inline-block font-display text-2xl uppercase text-accent-white hover:text-accent-amber transition-colors"
+      >
+        {{ driver.team }}
+      </a>
+    </div>
+  </div>
+</section>
+{% endblock %}

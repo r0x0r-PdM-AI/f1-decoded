@@ -1,5 +1,5 @@
 module.exports = {
-  content: ["./*.html"],
+  content: ["./templates/**/*.html"],
   theme: {
     extend: {
       colors: {
@@ -18,14 +18,14 @@ module.exports = {
           amber: "#f97316",
         },
         team: {
-          redbull: "#3671C6",
+          "red-bull": "#3671C6",
           ferrari: "#E8002D",
           mercedes: "#27F4D2",
           mclaren: "#FF8000",
-          aston: "#229971",
+          "aston-martin": "#229971",
           alpine: "#FF87BC",
           williams: "#64C4FF",
-          racingbulls: "#F5F5F5",
+          "racing-bulls": "#F5F5F5",
           haas: "#B6BABD",
           audi: "#8C8C8C",
           cadillac: "#2A2A3E",

@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block title %}Drivers — F1 Decoded{% endblock %}
+
+{% block content %}
+{# TODO: enrich drivers with team color in app.py drivers_list() route:
+   drivers = [enrich_driver_with_color(d) for d in DRIVERS] #}
+
+<section class="w-full border-t border-silver-600 bg-carbon-950 py-16">
+  <div class="mx-auto w-full max-w-7xl px-6 lg:px-8">
+    <h1 class="font-display text-5xl uppercase text-accent-white">Drivers</h1>
+    <p class="mt-2 font-body text-sm uppercase tracking-widest text-silver-400">
+      2026 Formula 1 Driver Lineup
+    </p>
+  </div>
+</section>
+
+<section class="w-full bg-carbon-900 py-16">
+  <div class="mx-auto w-full max-w-7xl px-6 lg:px-8">
+    <div class="grid grid-cols-2 gap-4">
+      {% for driver in drivers %}
+      <a
+        href="{{ url_for('driver_detail', driver_id=driver.id) }}"
+        class="bg-carbon-800 border border-silver-600 p-6 flex items-center justify-between"
+        style="border-left: 4px solid {{ driver.color }};"
+      >
+        <div>
+          <p class="font-body text-xs uppercase tracking-widest text-silver-400">
+            {{ driver.nationality }} · No. {{ driver.number }}
+          </p>
+          <p class="mt-2 font-display text-2xl uppercase text-accent-white">
+            {{ driver.name }}
+          </p>
+          <p class="mt-1 font-body text-xs text-silver-400">{{ driver.team }}</p>
+        </div>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}

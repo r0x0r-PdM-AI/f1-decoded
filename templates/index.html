@@ -1,0 +1,124 @@
+{% extends "base.html" %} {% block title %}Dashboard — F1 Decoded{% endblock %}
+{% block content %}
+<section class="w-full bg-carbon-950">
+  <div class="mx-auto w-full max-w-7xl px-6 py-24 lg:px-8 lg:py-32">
+    <div class="max-w-4xl text-left">
+      <p class="font-body text-sm uppercase tracking-widest text-accent-amber">
+        Next Race · {{ next_race.name }}
+      </p>
+      <h1
+        class="mt-2 font-display text-6xl uppercase text-accent-white lg:text-7xl"
+      >
+        The 2026 Season Is Here
+      </h1>
+      <p class="mt-6 font-body text-base text-silver-400">
+        {{ next_race.date }} · {{ next_race.circuit }} · {{ next_race.city }},
+        {{ next_race.country }}
+      </p>
+      <p class="mt-2 font-body text-sm text-silver-400">{{ next_race.name }}</p>
+      <a
+        href="{{ url_for('calendar') }}"
+        class="mt-8 inline-block bg-accent-amber px-6 py-3 font-body text-sm uppercase tracking-widest text-carbon-950 transition-colors hover:bg-accent-white"
+        >Race Preview →</a
+      >
+    </div>
+  </div>
+</section>
+
+<section class="w-full bg-carbon-900 py-20">
+  <div class="mx-auto w-full max-w-7xl px-6 lg:px-8">
+    <div class="grid grid-cols-2 gap-8">
+      <p class="font-body text-xs uppercase tracking-widest text-silver-400">
+        Drivers Championship
+      </p>
+      <p
+        class="text-right font-body text-xs uppercase tracking-widest text-silver-400"
+      >
+        Constructors Championship
+      </p>
+    </div>
+
+    <div class="mt-6 grid grid-cols-2 gap-8">
+      <div class="space-y-3">
+        {% for driver in top3_drivers %}
+        <article
+          class="border border-silver-600 bg-carbon-800 p-5 flex items-center justify-between"
+          style="border-left: 4px solid {{ driver.color }};"
+        >
+          <div class="flex items-center gap-4">
+            <span class="font-display text-4xl text-silver-600"
+              >{{ loop.index }}</span
+            >
+            <div>
+              <p class="font-display text-xl uppercase text-accent-white">
+                {{ driver.name }}
+              </p>
+              <p class="font-body text-xs text-silver-400">{{ driver.team }}</p>
+            </div>
+          </div>
+          <p class="text-right font-body text-sm text-accent-amber">
+            {{ driver.points }} pts
+          </p>
+        </article>
+        {% endfor %}
+      </div>
+
+      <div class="space-y-3">
+        {% for team in top3_teams %}
+        <article
+          class="border border-silver-600 bg-carbon-800 p-5 flex items-center justify-between"
+          style="border-left: 4px solid {{ team.color }};"
+        >
+          <div class="flex items-center gap-4">
+            <span class="font-display text-4xl text-silver-600"
+              >{{ loop.index }}</span
+            >
+            <div>
+              <p class="font-display text-xl uppercase text-accent-white">
+                {{ team.name }}
+              </p>
+              <p class="font-body text-xs text-silver-400">Constructor</p>
+            </div>
+          </div>
+          <p class="text-right font-body text-sm text-accent-amber">
+            {{ team.points }} pts
+          </p>
+        </article>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="w-full bg-carbon-950 py-16">
+  <div class="mx-auto w-full max-w-7xl px-6 lg:px-8">
+    <div class="mb-8 flex items-center justify-between">
+      <p class="font-body text-xs uppercase tracking-widest text-silver-400">
+        Latest News
+      </p>
+      <a
+        href="#"
+        class="font-body text-sm uppercase tracking-widest text-accent-amber transition-colors hover:text-accent-white"
+        >All News →</a
+      >
+    </div>
+
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      {% for item in news %}
+      <article class="bg-carbon-900 border border-silver-600 p-4">
+        <p
+          class="font-body text-xs uppercase tracking-widest text-accent-amber"
+        >
+          {{ item.category }}
+        </p>
+        <p class="mt-2 font-display text-lg uppercase text-accent-white">
+          {{ item.headline }}
+        </p>
+      </article>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="w-full bg-carbon-950 py-2"></section>
+{% endblock %}

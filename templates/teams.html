@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block title %}Teams — F1 Decoded{% endblock %}
+
+{% block content %}
+<section class="w-full border-t border-silver-600 bg-carbon-950 py-16">
+  <div class="mx-auto w-full max-w-7xl px-6 lg:px-8">
+    <h1 class="font-display text-5xl uppercase text-accent-white">Teams</h1>
+    <p class="mt-2 font-body text-sm uppercase tracking-widest text-silver-400">
+      2026 Season — Constructor Lineup
+    </p>
+  </div>
+</section>
+
+<section class="w-full bg-carbon-900 py-16">
+  <div class="mx-auto w-full max-w-7xl px-6 lg:px-8">
+    <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      {% for team in teams %}
+      <a
+        href="{{ url_for('team_detail', team_id=team.id) }}"
+        class="border border-silver-600 bg-carbon-800 p-6 flex items-center justify-between"
+        style="border-left: 4px solid {{ team.color }};"
+      >
+        <div>
+          <p class="font-body text-xs uppercase tracking-widest text-silver-400">
+            {{ team.nationality }} · {{ team.car_name }}
+          </p>
+          <p class="mt-2 font-display text-2xl uppercase text-accent-white">
+            {{ team.name }}
+          </p>
+          <p class="mt-1 font-body text-xs text-silver-400">
+            Principal: {{ team.principal }}
+          </p>
+        </div>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}
