@@ -3,3 +3,8 @@ node_modules/
 .venv/
 
 .vscode/
+
+data/*
+!data/.gitkeep
+
+.env

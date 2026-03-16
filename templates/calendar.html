@@ -1,7 +1,4 @@
-{% extends "base.html" %}
-
-{% block title %}Calendar — F1 Decoded{% endblock %}
-
+{% extends "base.html" %} {% block title %}Calendar — F1 Decoded{% endblock %}
 {% block content %}
 <section class="w-full border-t border-silver-600 bg-carbon-950 py-16">
   <div class="mx-auto w-full max-w-7xl px-6 lg:px-8">
@@ -15,8 +12,7 @@
 <section class="w-full bg-carbon-900 py-16">
   <div class="mx-auto w-full max-w-7xl px-6 lg:px-8">
     <div class="flex flex-col gap-0">
-      {% for race in races %}
-        {% if race.status == 'next' %}
+      {% for race in races %} {% if race.status == 'next' %}
       <a
         href="#"
         data-status="{{ race.status }}"
@@ -24,19 +20,30 @@
       >
         <div class="flex items-center justify-between">
           <div class="flex items-center gap-6">
-            <span class="w-10 font-display text-3xl text-accent-amber">{{ '%02d' % race.round }}</span>
+            <span class="w-10 font-display text-3xl text-accent-amber"
+              >{{ '%02d' % race.round }}</span
+            >
             <div>
-              <p class="font-display text-2xl uppercase text-accent-white">{{ race.name }}</p>
-              <p class="mt-1 font-body text-xs text-silver-400">{{ race.circuit }} · {{ race.country }}</p>
+              <p class="font-display text-2xl uppercase text-accent-white">
+                {{ race.race_name }}
+              </p>
+              <p class="mt-1 font-body text-xs text-silver-400">
+                {{ race.circuit_name }} · {{ race.country }}
+              </p>
             </div>
           </div>
           <div class="flex items-center gap-4">
-            <span class="font-body text-xs text-silver-400">{{ race.date.strftime('%-d %b %Y') }}</span>
-            <span class="px-2 py-1 font-body text-xs uppercase tracking-widest border border-accent-amber text-accent-amber">Next Race</span>
+            <span class="font-body text-xs text-silver-400"
+              >{{ race.date | format_date }}</span
+            >
+            <span
+              class="px-2 py-1 font-body text-xs uppercase tracking-widest border border-accent-amber text-accent-amber"
+              >Next Race</span
+            >
           </div>
         </div>
       </a>
-        {% elif race.status == 'previous' %}
+      {% elif race.status == 'previous' %}
       <a
         href="#"
         data-status="{{ race.status }}"
@@ -44,19 +51,30 @@
       >
         <div class="flex items-center justify-between">
           <div class="flex items-center gap-6">
-            <span class="w-10 font-display text-2xl text-silver-400">{{ '%02d' % race.round }}</span>
+            <span class="w-10 font-display text-2xl text-silver-400"
+              >{{ '%02d' % race.round }}</span
+            >
             <div>
-              <p class="font-display text-lg uppercase text-accent-white">{{ race.name }}</p>
-              <p class="mt-1 font-body text-xs text-silver-400">{{ race.circuit }} · {{ race.country }}</p>
+              <p class="font-display text-lg uppercase text-accent-white">
+                {{ race.race_name }}
+              </p>
+              <p class="mt-1 font-body text-xs text-silver-400">
+                {{ race.circuit_name }} · {{ race.country }}
+              </p>
             </div>
           </div>
           <div class="flex items-center gap-4">
-            <span class="font-body text-xs text-silver-400">{{ race.date.strftime('%-d %b %Y') }}</span>
-            <span class="px-2 py-1 font-body text-xs uppercase tracking-widest border border-silver-600 text-silver-400">Previous</span>
+            <span class="font-body text-xs text-silver-400"
+              >{{ race.date | format_date }}</span
+            >
+            <span
+              class="px-2 py-1 font-body text-xs uppercase tracking-widest border border-silver-600 text-silver-400"
+              >Previous</span
+            >
           </div>
         </div>
       </a>
-        {% elif race.status == 'past' %}
+      {% elif race.status == 'past' %}
       <a
         href="#"
         data-status="{{ race.status }}"
@@ -64,19 +82,30 @@
       >
         <div class="flex items-center justify-between">
           <div class="flex items-center gap-6">
-            <span class="w-10 font-display text-2xl text-silver-600">{{ '%02d' % race.round }}</span>
+            <span class="w-10 font-display text-2xl text-silver-600"
+              >{{ '%02d' % race.round }}</span
+            >
             <div>
-              <p class="font-display text-lg uppercase text-silver-600">{{ race.name }}</p>
-              <p class="mt-1 font-body text-xs text-silver-600">{{ race.circuit }} · {{ race.country }}</p>
+              <p class="font-display text-lg uppercase text-silver-600">
+                {{ race.race_name }}
+              </p>
+              <p class="mt-1 font-body text-xs text-silver-600">
+                {{ race.circuit_name }} · {{ race.country }}
+              </p>
             </div>
           </div>
           <div class="flex items-center gap-4">
-            <span class="font-body text-xs text-silver-600">{{ race.date.strftime('%-d %b %Y') }}</span>
-            <span class="px-2 py-1 font-body text-xs uppercase tracking-widest border border-silver-600 text-silver-600">Past</span>
+            <span class="font-body text-xs text-silver-600"
+              >{{ race.date | format_date }}</span
+            >
+            <span
+              class="px-2 py-1 font-body text-xs uppercase tracking-widest border border-silver-600 text-silver-600"
+              >Past</span
+            >
           </div>
         </div>
       </a>
-        {% else %}
+      {% else %}
       <a
         href="#"
         data-status="{{ race.status }}"
@@ -84,21 +113,33 @@
       >
         <div class="flex items-center justify-between">
           <div class="flex items-center gap-6">
-            <span class="w-10 font-display text-2xl text-silver-400">{{ '%02d' % race.round }}</span>
+            <span class="w-10 font-display text-2xl text-silver-400"
+              >{{ '%02d' % race.round }}</span
+            >
             <div>
-              <p class="font-display text-lg uppercase text-accent-white">{{ race.name }}</p>
-              <p class="mt-1 font-body text-xs text-silver-400">{{ race.circuit }} · {{ race.country }}</p>
+              <p class="font-display text-lg uppercase text-accent-white">
+                {{ race.race_name }}
+              </p>
+              <p class="mt-1 font-body text-xs text-silver-400">
+                {{ race.circuit_name }} · {{ race.country }}
+              </p>
             </div>
           </div>
           <div class="flex items-center gap-4">
-            <span class="font-body text-xs text-silver-400">{{ race.date.strftime('%-d %b %Y') }}</span>
-            <span class="px-2 py-1 font-body text-xs uppercase tracking-widest border border-silver-600 text-silver-400">Upcoming</span>
+            <span class="font-body text-xs text-silver-400"
+              >{{ race.date | format_date }}</span
+            >
+            <span
+              class="px-2 py-1 font-body text-xs uppercase tracking-widest border border-silver-600 text-silver-400"
+              >Upcoming</span
+            >
           </div>
         </div>
       </a>
-        {% endif %}
-      {% endfor %}
+      {% endif %} {% endfor %}
     </div>
   </div>
 </section>
+{% endblock %} {% block scripts %}
+<script src="{{ url_for('static', filename='js/calendar.js') }}"></script>
 {% endblock %}

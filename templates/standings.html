@@ -1,7 +1,4 @@
-{% extends "base.html" %}
-
-{% block title %}Standings — F1 Decoded{% endblock %}
-
+{% extends "base.html" %} {% block title %}Standings — F1 Decoded{% endblock %}
 {% block content %}
 <section class="w-full border-t border-silver-600 bg-carbon-950 py-16">
   <div class="mx-auto w-full max-w-7xl px-6 lg:px-8">
@@ -34,21 +31,55 @@
       <table class="w-full border-collapse">
         <thead>
           <tr class="border-b border-silver-600">
-            <th class="w-12 py-3 pr-6 text-left font-body text-xs uppercase tracking-widest text-silver-400">Pos</th>
-            <th class="py-3 pr-6 text-left font-body text-xs uppercase tracking-widest text-silver-400">Driver</th>
-            <th class="py-3 pr-6 text-left font-body text-xs uppercase tracking-widest text-silver-400">Team</th>
-            <th class="w-16 py-3 pr-6 text-right font-body text-xs uppercase tracking-widest text-silver-400">Wins</th>
-            <th class="w-20 py-3 text-right font-body text-xs uppercase tracking-widest text-silver-400">Points</th>
+            <th
+              class="w-12 py-3 pr-6 text-left font-body text-xs uppercase tracking-widest text-silver-400"
+            >
+              Pos
+            </th>
+            <th
+              class="py-3 pr-6 text-left font-body text-xs uppercase tracking-widest text-silver-400"
+            >
+              Driver
+            </th>
+            <th
+              class="py-3 pr-6 text-left font-body text-xs uppercase tracking-widest text-silver-400"
+            >
+              Team
+            </th>
+            <th
+              class="w-16 py-3 pr-6 text-right font-body text-xs uppercase tracking-widest text-silver-400"
+            >
+              Wins
+            </th>
+            <th
+              class="w-20 py-3 text-right font-body text-xs uppercase tracking-widest text-silver-400"
+            >
+              Points
+            </th>
           </tr>
         </thead>
         <tbody>
           {% for driver in driver_standings %}
-          <tr class="border-b border-silver-600 {% if loop.first %}bg-carbon-800 border-l-2 border-l-accent-amber{% elif loop.index is odd %}bg-carbon-800{% else %}bg-carbon-900{% endif %}">
-            <td class="py-4 pr-6 font-display text-xl text-silver-600">{{ loop.index }}</td>
-            <td class="py-4 pr-6 font-body text-sm text-accent-white">{{ driver.name }}</td>
-            <td class="py-4 pr-6 font-body text-sm text-accent-white">{{ driver.team }}</td>
-            <td class="py-4 pr-6 text-right font-body text-sm text-accent-white">{{ driver.wins }}</td>
-            <td class="py-4 text-right font-body text-sm text-accent-amber">{{ driver.points }}</td>
+          <tr
+            class="border-b border-silver-600 {% if loop.first %}bg-carbon-800 border-l-2 border-l-accent-amber{% elif loop.index is odd %}bg-carbon-800{% else %}bg-carbon-900{% endif %}"
+          >
+            <td class="py-4 pr-6 font-display text-xl text-silver-600">
+              {{ loop.index }}
+            </td>
+            <td class="py-4 pr-6 font-body text-sm text-accent-white">
+              {{ driver.first_name }} {{ driver.last_name }}
+            </td>
+            <td class="py-4 pr-6 font-body text-sm text-accent-white">
+              {{ driver.team_name }}
+            </td>
+            <td
+              class="py-4 pr-6 text-right font-body text-sm text-accent-white"
+            >
+              {{ driver.wins }}
+            </td>
+            <td class="py-4 text-right font-body text-sm text-accent-amber">
+              {{ driver.points }}
+            </td>
           </tr>
           {% endfor %}
         </tbody>
@@ -59,19 +90,47 @@
       <table class="w-full border-collapse">
         <thead>
           <tr class="border-b border-silver-600">
-            <th class="w-12 py-3 pr-6 text-left font-body text-xs uppercase tracking-widest text-silver-400">Pos</th>
-            <th class="py-3 pr-6 text-left font-body text-xs uppercase tracking-widest text-silver-400">Constructor</th>
-            <th class="w-16 py-3 pr-6 text-right font-body text-xs uppercase tracking-widest text-silver-400">Wins</th>
-            <th class="w-20 py-3 text-right font-body text-xs uppercase tracking-widest text-silver-400">Points</th>
+            <th
+              class="w-12 py-3 pr-6 text-left font-body text-xs uppercase tracking-widest text-silver-400"
+            >
+              Pos
+            </th>
+            <th
+              class="py-3 pr-6 text-left font-body text-xs uppercase tracking-widest text-silver-400"
+            >
+              Constructor
+            </th>
+            <th
+              class="w-16 py-3 pr-6 text-right font-body text-xs uppercase tracking-widest text-silver-400"
+            >
+              Wins
+            </th>
+            <th
+              class="w-20 py-3 text-right font-body text-xs uppercase tracking-widest text-silver-400"
+            >
+              Points
+            </th>
           </tr>
         </thead>
         <tbody>
-          {% for team in team_standings %}
-          <tr class="border-b border-silver-600 {% if loop.first %}bg-carbon-800 border-l-2 border-l-accent-amber{% elif loop.index is odd %}bg-carbon-800{% else %}bg-carbon-900{% endif %}">
-            <td class="py-4 pr-6 font-display text-xl text-silver-600">{{ loop.index }}</td>
-            <td class="py-4 pr-6 font-body text-sm text-accent-white">{{ team.name }}</td>
-            <td class="py-4 pr-6 text-right font-body text-sm text-accent-white">{{ team.wins }}</td>
-            <td class="py-4 text-right font-body text-sm text-accent-amber">{{ team.points }}</td>
+          {% for team in constructor_standings %}
+          <tr
+            class="border-b border-silver-600 {% if loop.first %}bg-carbon-800 border-l-2 border-l-accent-amber{% elif loop.index is odd %}bg-carbon-800{% else %}bg-carbon-900{% endif %}"
+          >
+            <td class="py-4 pr-6 font-display text-xl text-silver-600">
+              {{ loop.index }}
+            </td>
+            <td class="py-4 pr-6 font-body text-sm text-accent-white">
+              {{ team.name }}
+            </td>
+            <td
+              class="py-4 pr-6 text-right font-body text-sm text-accent-white"
+            >
+              {{ team.wins }}
+            </td>
+            <td class="py-4 text-right font-body text-sm text-accent-amber">
+              {{ team.points }}
+            </td>
           </tr>
           {% endfor %}
         </tbody>
@@ -79,8 +138,6 @@
     </div>
   </div>
 </section>
-{% endblock %}
-
-{% block scripts %}
+{% endblock %} {% block scripts %}
 <script src="{{ url_for('static', filename='js/standings.js') }}"></script>
 {% endblock %}

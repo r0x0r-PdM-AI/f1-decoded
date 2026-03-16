@@ -22,7 +22,7 @@
 | 2     | Hardcoded Content        | ✅ Complete |
 | 3     | JavaScript Interactivity | ✅ Complete |
 | 4     | Flask Templating         | ✅ Complete |
-| 5     | Real Data Layer          | To Do       |
+| 5     | Real Data Layer          | ✅ Complete |
 | 6     | Database Integration     | To Do       |
 | 7     | User Accounts            | To Do       |
 | 8     | Personalization          | To Do       |
@@ -171,7 +171,7 @@ team: {
 
 ### New Tailwind Patterns
 
-- Team accent stripe: `border-l-4 border-[team-color]` on cards
+- Team accent stripe: `border-l-4 border-l-[team-token]`
 - Status badges: `accent.amber` for upcoming races, `silver.600` for past
 - Table row alternation: `even:bg-carbon-900`
 - Driver grid density: `grid-cols-2 lg:grid-cols-4`
@@ -313,13 +313,6 @@ Content in each surface will be distinct when real data is introduced in Stage 5
 - Ticker drag-from-position deferred to Stage 9 React rebuild
 - Sticky nav flagged for Stage 10 polish
 
-**Deferred to future stages:**
-
-- Team → team detail → driver detail navigation (Stage 4+)
-- Calendar `data-status` derived dynamically from race dates (Stage 5)
-- Ticker drag-from-position resume (Stage 9)
-- Sticky nav (Stage 10)
-
 **JS comfort at Stage 3 close:** 4.5 / 5
 
 ---
@@ -344,38 +337,6 @@ Browser → GET /drivers
 Browser ← Complete HTML response
 ```
 
-### Folder Structure
-
-```
-f1-decoded/
-├── app.py                    ← Flask application — all routes
-├── f1_data.py                ← Data module — DRIVERS, TEAMS, RACES, NEWS + helpers
-├── templates/
-│   ├── base.html             ← Shared nav, ticker, footer, head — all pages extend this
-│   ├── index.html            ← Dashboard content only
-│   ├── drivers.html          ← Driver grid only
-│   ├── teams.html            ← Team grid only
-│   ├── standings.html        ← Standings tables only
-│   ├── calendar.html         ← Race calendar only
-│   ├── driver_detail.html    ← Single driver detail page
-│   └── team_detail.html      ← Single team detail + its drivers
-├── static/
-│   ├── css/
-│   │   └── ticker.css        ← Shared ticker animation styles
-│   ├── js/
-│   │   ├── nav.js            ← Shared hamburger nav
-│   │   ├── ticker.js         ← Shared ticker behaviour
-│   │   ├── standings.js      ← Tab toggle — standings only
-│   │   └── calendar.js       ← Auto-scroll — calendar only
-│   └── dist/
-│       └── output.css        ← Compiled Tailwind CSS
-├── src/
-│   └── input.css             ← Tailwind source directives
-├── tailwind.config.js
-├── package.json
-└── .venv/                    ← Python virtual environment (gitignored)
-```
-
 ### Routes
 
 | Route                  | Function        | Template             | Data passed                                       |
@@ -384,8 +345,8 @@ f1-decoded/
 | `/drivers`             | `drivers_list`  | `drivers.html`       | `drivers` (all 22, enriched)                      |
 | `/teams`               | `teams_list`    | `teams.html`         | `teams` (all 11)                                  |
 | `/standings`           | `standings`     | `standings.html`     | `driver_standings`, `team_standings`              |
-| `/calendar`            | `calendar`      | `calendar.html`      | `races` (with status), `next_race`                |
-| `/drivers/<driver_id>` | `driver_detail` | `driver_detail.html` | `driver` (enriched), `team`                       |
+| `/calendar`            | `calendar`      | `calendar.html`      | `races` (with status)                             |
+| `/drivers/<driver_id>` | `driver_detail` | `driver_detail.html` | `driver` (enriched)                               |
 | `/teams/<team_id>`     | `team_detail`   | `team_detail.html`   | `team`, `drivers`                                 |
 
 ### Data Module — `f1_data.py`
@@ -396,11 +357,13 @@ Contains four data lists and three helper functions. No Flask code — pure Pyth
 
 **Helper functions:**
 
-| Function                           | Purpose                                                     |
-| ---------------------------------- | ----------------------------------------------------------- |
-| `get_driver(driver_id)`            | Return single driver dict by slug, or None                  |
-| `get_team(team_id)`                | Return single team dict by slug, or None                    |
-| `enrich_driver_with_color(driver)` | Return copy of driver dict with `color` key added from team |
+| Function                | Purpose                                                          |
+| ----------------------- | ---------------------------------------------------------------- |
+| `get_driver(driver_id)` | Return single driver dict by slug, or None                       |
+| `get_team(team_id)`     | Return single team dict by slug, or None                         |
+| `enrich_driver(driver)` | Return copy of driver dict with `color` and `team` name injected |
+
+_Note: renamed from `enrich_driver_with_color()` in Stage 5 — now injects both color and team display name._
 
 **Driver dict shape:**
 
@@ -459,76 +422,33 @@ previous = max(past_races, key=lambda r: r["date"]) if past_races else None
 next_race = min(future_races, key=lambda r: r["date"]) if future_races else None
 ```
 
-Each race dict is copied (`race.copy()`) before adding `status` — original `RACES` list is never mutated. Rationale: `RACES` is shared in-memory state; mutating it would persist changes across requests.
+Each race dict is copied (`race.copy()`) before adding `status` — original `RACES` list is never mutated.
 
 ### Team Color on Cards — Inline Style Pattern
 
-Tailwind cannot process dynamic class names like `border-team-{{ driver.team_id }}` — it scans templates at build time and only generates CSS for complete class strings.
-
-**Solution:** Use inline styles for dynamic team colors.
+Tailwind cannot process dynamic class names like `border-team-{{ driver.team_id }}`. Solution: inline styles for dynamic team colors.
 
 ```html
 style="border-left: 4px solid {{ driver.color }};"
 ```
 
-`driver.color` is injected via `enrich_driver_with_color()` in the route before passing to the template. Teams already carry a `color` key directly.
+`driver.color` is injected via `enrich_driver()` in the route before passing to the template.
 
-**VS Code CSS validator** flags Jinja2 expressions inside `style=""` attributes as invalid. This is a false positive — Flask resolves the expression to a real hex value before the browser sees it. Suppressed via `.vscode/settings.json`:
-
-```json
-{
-  "css.validate": false
-}
-```
-
-`.vscode/` is gitignored — editor config is personal and machine-specific.
+**VS Code CSS validator** flags Jinja2 expressions inside `style=""` as invalid — false positive. Suppressed via `.vscode/settings.json` with `css.validate: false`. `.vscode/` is gitignored.
 
 ### Template Inheritance
 
-All pages extend `base.html` via `{% extends "base.html" %}`. Base contains: `<head>`, nav, ticker, footer, shared script tags. Child templates define two blocks only:
+All pages extend `base.html`. Child templates define three blocks:
 
 - `{% block title %}` — page title
 - `{% block content %}` — page-specific HTML
-- `{% block scripts %}` — page-specific JS (optional, used by `standings.html` and `calendar.html`)
+- `{% block scripts %}` — page-specific JS (optional)
 
 ### Active Nav State
 
-`base.html` uses `request.endpoint` to apply active styling to the current nav link:
-
-```html
-{% if request.endpoint == 'index' %}border-b-2 border-accent-amber
-text-accent-white {% else %}text-silver-400 hover:text-silver-100{% endif %}
-```
-
-Detail pages (`driver_detail`, `team_detail`) have no matching nav item — all links render inactive. Correct behaviour.
-
-### Dev Environment — Stage 4
-
-Two terminal processes run in parallel:
-
-```
-Terminal 1: npx tailwindcss -i src/input.css -o static/dist/output.css --watch
-Terminal 2: flask run
-```
-
-Flask must be restarted when new template files are added or `app.py` changes. Existing template edits hot-reload without restart.
-
-Virtual environment: `.venv/` (gitignored). Dependencies captured in `requirements.txt`.
+`base.html` uses `request.endpoint` to apply active styling to the current nav link. Detail pages (`driver_detail`, `team_detail`) have no matching nav item — all links render inactive. Correct behaviour.
 
 ### Stage 4 — Completion Notes
-
-**Files delivered:**
-
-- `app.py` — 7 routes, calendar status logic, driver color enrichment
-- `f1_data.py` — DRIVERS (22), TEAMS (11), RACES (24), NEWS (4), 3 helper functions
-- `templates/base.html` — shared shell, active nav state via `request.endpoint`
-- `templates/index.html` — dashboard, data-driven hero, championship snapshot, news
-- `templates/drivers.html` — 22-driver grid, links to detail pages
-- `templates/teams.html` — 11-team grid, links to detail pages
-- `templates/standings.html` — driver + constructor tables, tab toggle preserved
-- `templates/calendar.html` — 24-race calendar, dynamic status derived in Python
-- `templates/driver_detail.html` — single driver page
-- `templates/team_detail.html` — single team page with driver list
 
 **New concepts introduced in Stage 4:**
 
@@ -541,27 +461,243 @@ Virtual environment: `.venv/` (gitignored). Dependencies captured in `requiremen
 - Python virtual environments — `.venv`, `pip`, `requirements.txt`
 - Shared in-memory state mutation risk — `race.copy()` pattern
 - Tailwind dynamic class limitation — inline style workaround
-- Flask restart requirement for new template files
 
 **Key decisions made during Stage 4:**
 
-- Team colour token names updated to hyphenated slugs (`red-bull`, `aston-martin`, `racing-bulls`) to match `f1_data.py` team IDs — consistency between data and config
-- `city` field added to race data — Spain hosts two races (Barcelona Round 9, Madrid Round 16), country alone was ambiguous
-- Team color delivered to templates via `enrich_driver_with_color()` helper — keeps `f1_data.py` clean, avoids duplicating color on every driver record
+- Team colour token names updated to hyphenated slugs (`red-bull`, `aston-martin`, `racing-bulls`) to match `f1_data.py` team IDs
+- `city` field added to race data — Spain hosts two races (Barcelona Round 9, Madrid Round 16)
 - `status` never stored in race data — always derived at runtime from `date.today()`
-- Detail pages (`/drivers/<driver_id>`, `/teams/<team_id>`) built in Stage 4 as planned — slug-based URLs, `abort(404)` on missing records
+- Detail pages (`/drivers/<driver_id>`, `/teams/<team_id>`) built in Stage 4 — slug-based URLs, `abort(404)` on missing records
 - Driver slug pattern: full hyphenated name (`charles-leclerc`) — stable across seasons, unambiguous, URL-readable
 - `.vscode/settings.json` added with `css.validate: false` — suppresses false positive on Jinja2 inline style expressions
 
-**Deferred to future stages:**
+**Flask comfort at Stage 4 close:** 3 / 5
 
-- Date formatting on rendered pages — raw `date` object displays as `YYYY-MM-DD`; Jinja2 date filter to be added in Stage 5 cleanup
-- Active nav highlight on detail pages — no nav item corresponds to `driver_detail` or `team_detail`; deferred to Stage 10 polish
-- Nav open/close inline `<style>` block in `base.html` — should move to `static/css/shared.css`; deferred to Stage 10 cleanup
-- Sorting helper functions (`get_drivers_by_points`, `get_teams_by_points`) — duplicate sort logic exists in `index()` and `standings()`; refactor deferred to Stage 5
-- Sticky nav — Stage 10
+---
 
-**Flask comfort at Stage 4 close:** — _(to be rated by Rak)_
+## Stage 5 — Real Data Layer
+
+### Architecture
+
+Stage 5 introduces a data pipeline layer. A background fetcher calls the Jolpica API on a schedule, writes clean JSON to `data/`, and Flask reads from those files. Flask never calls the API directly.
+
+**Data flow:**
+
+```
+APScheduler (every 60 min)
+    ↓
+fetcher/jolpica.py — calls Jolpica API
+    ↓
+data/*.json — local JSON cache
+    ↓
+f1_cache.py — cache reader
+    ↓
+app.py routes — read from cache, pass to templates
+    ↓
+Browser ← HTML response
+```
+
+### API Source
+
+- **Jolpica** (`https://api.jolpi.ca/ergast/f1`) — Ergast successor, backwards-compatible endpoints, no authentication required
+- Rate limit: 200 requests/hour — cache layer ensures one fetch per hour maximum regardless of page load volume
+- `/ergast/f1` is a legacy-compatible path maintained by Jolpica — the only available public interface as of Stage 5
+
+### New Files
+
+| File                   | Purpose                                                      |
+| ---------------------- | ------------------------------------------------------------ |
+| `fetcher/__init__.py`  | Makes `fetcher` a Python package                             |
+| `fetcher/jolpica.py`   | Jolpica API client — fetch functions, ID maps, `fetch_all()` |
+| `fetcher/scheduler.py` | APScheduler setup — runs `fetch_all()` on startup + hourly   |
+| `f1_cache.py`          | Cache reader — Flask routes call these to read JSON files    |
+| `.flaskenv`            | Dev environment config — `FLASK_DEBUG=1`                     |
+| `data/.gitkeep`        | Tracks empty `data/` directory in Git                        |
+
+### Cache Files (generated, gitignored)
+
+| File                         | Contents                                |
+| ---------------------------- | --------------------------------------- |
+| `driver_standings.json`      | Full driver championship standings      |
+| `constructor_standings.json` | Full constructor championship standings |
+| `schedule.json`              | Full 2026 race calendar                 |
+| `last_race_results.json`     | Most recent race results + metadata     |
+| `last_updated.json`          | UTC timestamp of last successful fetch  |
+
+### Cache Data Shapes
+
+**`driver_standings.json` — list of:**
+
+```json
+{
+  "position": 1,
+  "driver_id": "george-russell",
+  "code": "RUS",
+  "first_name": "George",
+  "last_name": "Russell",
+  "nationality": "British",
+  "team_id": "mercedes",
+  "points": 33.0,
+  "wins": 1
+}
+```
+
+_Note: `position` is `null` for non-classified drivers (positionText = "-")._
+
+**`constructor_standings.json` — list of:**
+
+```json
+{
+  "position": 1,
+  "team_id": "mercedes",
+  "name": "Mercedes",
+  "nationality": "German",
+  "points": 55.0,
+  "wins": 1
+}
+```
+
+**`schedule.json` — list of:**
+
+```json
+{
+  "round": 1,
+  "race_name": "Australian Grand Prix",
+  "circuit_name": "Albert Park Grand Prix Circuit",
+  "locality": "Melbourne",
+  "country": "Australia",
+  "date": "2026-03-08",
+  "time_utc": "04:00:00Z"
+}
+```
+
+**`last_race_results.json`:**
+
+```json
+{
+  "round": 1,
+  "race_name": "Australian Grand Prix",
+  "date": "2026-03-08",
+  "results": [
+    {
+      "position": 1,
+      "driver_id": "george-russell",
+      "code": "RUS",
+      "first_name": "George",
+      "last_name": "Russell",
+      "team_id": "mercedes",
+      "grid": 1,
+      "laps": 58,
+      "status": "Finished",
+      "points": 25.0,
+      "race_time": "1:23:06.801",
+      "fastest_lap": "1:22.670"
+    }
+  ]
+}
+```
+
+### ID Normalization
+
+Jolpica driver and constructor IDs differ from F1 Decoded slugs. Normalized at fetch time via mapping dicts in `fetcher/jolpica.py`. Cache files always use F1 Decoded slugs. Flask never sees Jolpica's ID format.
+
+**Key mapping differences discovered against live API:**
+
+- Jolpica uses `arvid_lindblad` (not `lindblad`) — multi-word name gets full `firstname_lastname` treatment
+- Jolpica uses `rb` (not `racing_bulls`) for Racing Bulls constructor ID
+- Non-classified drivers have no `position` key — `positionText` used instead, `"-"` mapped to `null`
+
+**Stage 6 plan:** Replace hardcoded maps with DB-backed change detection on ingestion. Fetcher detects new driver/constructor IDs, derives slug algorithmically, writes to mapping table. Hardcoded maps deprecated.
+
+### Hybrid Data Architecture (Stage 5 only)
+
+Stage 5 uses a hybrid approach — live data from cache, static master data from `f1_data.py`:
+
+| Data                                     | Source                             |
+| ---------------------------------------- | ---------------------------------- |
+| Driver/constructor standings             | Jolpica cache                      |
+| Race schedule                            | Jolpica cache                      |
+| Last race results                        | Jolpica cache                      |
+| Driver master data (cards, detail pages) | `f1_data.py`                       |
+| Team master data (cards, detail pages)   | `f1_data.py`                       |
+| Team color lookup for cache drivers      | `f1_data.py` via `enrich_driver()` |
+
+`enrich_driver()` bridges the two sources — cache driver dicts have `team_id` but no `color` or `team` display name. The function looks up the full team from `f1_data.py` and injects both fields. This is a **temporary bridge pattern** — deprecated in Stage 6 when database joins replace it.
+
+**Stage 6 deprecation path:**
+
+```
+Stage 5  → f1_data.py + Jolpica cache (hybrid)
+Stage 6  → SQLite replaces f1_data.py entirely
+Stage 6  → enrich_driver() removed — DB query returns complete data
+Stage 6  → f1_data.py deleted
+```
+
+Team color migrated to `teams` table in SQLite during Stage 6 migration, seeded once manually.
+
+### Scheduler
+
+APScheduler runs `fetch_all()` as a background job:
+
+- Fires immediately on startup via `next_run_time=datetime.now()`
+- Repeats every 60 minutes
+- `WERKZEUG_RUN_MAIN in ("1", "true")` check prevents double-start in Werkzeug debug mode — newer Werkzeug versions return `"true"`, older return `"1"`
+
+### Routes Updated in Stage 5
+
+| Route        | Change                                                                             |
+| ------------ | ---------------------------------------------------------------------------------- |
+| `/`          | Standings + schedule from cache; color/name via `enrich_driver()` and `get_team()` |
+| `/standings` | Full standings from cache; `enrich_driver()` for color + team name                 |
+| `/calendar`  | Schedule from cache; date comparison uses ISO string comparison                    |
+| `/refresh`   | New — manually triggers `fetch_all()`, returns 200 or 500                          |
+
+### Jinja2 Date Filter
+
+Registered in `app.py` as `format_date`. Converts `"YYYY-MM-DD"` strings to `"D Mon YYYY"` format (e.g. `8 Mar 2026`). Used in `calendar.html` and `index.html`. Handles `None` and malformed strings gracefully.
+
+```python
+@app.template_filter('format_date')
+def format_date_filter(date_str):
+    from datetime import datetime
+    try:
+        return datetime.strptime(date_str, "%Y-%m-%d").strftime("%-d %b %Y")
+    except (ValueError, TypeError):
+        return date_str or ""
+```
+
+_Note: `%-d` (strip leading zero) is Mac/Linux only — revisit for Stage 10 deployment._
+
+### Stage 5 — Completion Notes
+
+**New concepts introduced in Stage 5:**
+
+- `requests` library — HTTP calls, `raise_for_status()` pattern
+- JSON file I/O — `json.dump()` with `ensure_ascii=False`, `json.load()`
+- `os.path` — portable path construction with `__file__` and `os.path.abspath()`
+- APScheduler — background thread scheduling alongside Flask
+- `if __name__ == "__main__"` pattern
+- `.flaskenv` vs `.env` distinction — `.flaskenv` committed, `.env` gitignored
+- Werkzeug dual-process model in debug mode and the `WERKZEUG_RUN_MAIN` guard
+- UTC as storage format — display timezone conversion is a separate, deferred concern
+- Cache-aside pattern — fetch once, serve many, refresh on schedule
+- `raise_for_status()` — explicit HTTP error detection before parsing response
+
+**Key decisions made during Stage 5:**
+
+- Jolpica chosen over Ergast (shut down end of 2024) — drop-in compatible successor
+- `positionText` used instead of `position` — `position` key absent for non-classified drivers
+- `data/` gitignored with `!data/.gitkeep` negation — tracks folder without committing generated files
+- `ensure_ascii=False` on all `json.dump()` calls — preserves Unicode characters (Hülkenberg, Pérez)
+- `DATA_DIR` uses `os.path.abspath()` — resolves `..` for clean path output in terminal
+- Skip logic in `fetch_all()` — never overwrites existing cache with empty/failed fetch result
+- `enrich_driver_with_color()` renamed to `enrich_driver()` — now injects both `color` and `team` display name
+- Sort helpers skipped — Jolpica returns standings pre-sorted by position; sort logic became redundant
+- UTC stored in cache, timezone conversion deferred to Stage 10 (browser `Intl.DateTimeFormat`)
+- `.flaskenv` committed to repo for consistent dev environment across contributors
+- `flask --debug run` / `.flaskenv` with `FLASK_DEBUG=1` — auto-restart on file changes
+
+**Flask comfort at Stage 5 close:** 3.5 / 5
 
 ---
 
@@ -603,9 +739,9 @@ Two separate colour namespaces — site UI accent and team identity colours — 
 
 **Why not red as accent:** Ferrari's brand colour is `#e10600`. Using red as the site accent would visually collide with Ferrari team cards when team colours are introduced in Stage 2. Accent colour is deliberately neutral to let team identity colours stand out.
 
-#### Team Identity Tokens _(updated in Stage 4)_
+#### Team Identity Tokens
 
-Token names use hyphenated slugs to match `f1_data.py` team IDs. Defined in `tailwind.config.js` under `team.*` namespace. Used only for static Tailwind classes — dynamic team colors on cards use inline styles (see Stage 4 notes).
+Token names use hyphenated slugs to match `f1_data.py` team IDs (and Jolpica normalized slugs). Defined in `tailwind.config.js` under `team.*` namespace. Used only for static Tailwind classes — dynamic team colors on cards use inline styles.
 
 ---
 
@@ -614,42 +750,9 @@ Token names use hyphenated slugs to match `f1_data.py` team IDs. Defined in `tai
 ### Approach
 
 - **Installation:** npm (not CDN)
-- **Rationale:** CDN cannot access `tailwind.config.js` — custom tokens require a proper npm install and build step. This is the standard real-world setup.
+- **Rationale:** CDN cannot access `tailwind.config.js` — custom tokens require a proper npm install and build step.
 
-### Folder Structure (updated Stage 4)
-
-```
-f1-decoded/
-├── app.py
-├── f1_data.py
-├── templates/
-│   ├── base.html
-│   ├── index.html
-│   ├── drivers.html
-│   ├── teams.html
-│   ├── standings.html
-│   ├── calendar.html
-│   ├── driver_detail.html
-│   └── team_detail.html
-├── static/
-│   ├── css/
-│   │   └── ticker.css
-│   ├── js/
-│   │   ├── nav.js
-│   │   ├── ticker.js
-│   │   ├── standings.js
-│   │   └── calendar.js
-│   └── dist/
-│       └── output.css        ← Compiled Tailwind output
-├── src/
-│   └── input.css             ← Tailwind source
-├── tailwind.config.js
-├── package.json
-├── requirements.txt
-└── .venv/                    ← gitignored
-```
-
-### tailwind.config.js (current — Stage 4)
+### tailwind.config.js (current — Stage 4, unchanged in Stage 5)
 
 ```js
 module.exports = {
@@ -697,23 +800,79 @@ module.exports = {
 
 ---
 
-## Open Decisions
+## Folder Structure (current — Stage 5)
 
-| Decision                               | Status               | Notes                                                                                          |
-| -------------------------------------- | -------------------- | ---------------------------------------------------------------------------------------------- |
-| Team colour palette                    | Resolved in Stage 2  | Team palette locked under `team.*` tokens                                                      |
-| News card image treatment              | Resolved in Stage 2  | No images on news cards — headline + category tag only                                         |
-| Mobile nav behaviour                   | Resolved in Stage 3  | `nav-open` class pattern, shared `js/nav.js`                                                   |
-| Team → driver detail navigation        | Resolved in Stage 4  | Implemented via Flask routes `/drivers/<driver_id>` and `/teams/<team_id>`                     |
-| Calendar status derived dynamically    | Resolved in Stage 4  | Python derives status at runtime from `date.today()` — no hardcoding                           |
-| My Dashboard nav item                  | Deferred to Stage 7  | Added when user accounts are introduced                                                        |
-| Date formatting on rendered pages      | Deferred to Stage 5  | Raw `date` object renders as `YYYY-MM-DD` — Jinja2 filter to be added                          |
-| Sorting helper functions in f1_data.py | Deferred to Stage 5  | Duplicate sort logic in `index()` and `standings()` — refactor when real data layer introduced |
-| Active nav on detail pages             | Deferred to Stage 10 | `driver_detail` and `team_detail` endpoints have no nav match — polish item                    |
-| Nav inline style block in base.html    | Deferred to Stage 10 | Move to `static/css/shared.css` during polish pass                                             |
-| Ticker drag-from-position resume       | Deferred to Stage 9  | CSS animation + JS transform conflict — cleaner in React stateful component                    |
-| Sticky nav                             | Deferred to Stage 10 | Polish item — `position: sticky` + z-index management with mobile menu                         |
+```
+f1-decoded/
+├── app.py                        ← Flask application — all routes, scheduler init, date filter
+├── f1_data.py                    ← Master data — DRIVERS, TEAMS, RACES, NEWS + helpers (deprecated Stage 6)
+├── f1_cache.py                   ← Cache reader — reads JSON files from data/
+├── fetcher/
+│   ├── __init__.py               ← Package marker
+│   ├── jolpica.py                ← Jolpica API client — fetch functions, ID maps, fetch_all()
+│   └── scheduler.py              ← APScheduler setup — background fetch job
+├── data/                         ← Generated JSON cache (gitignored except .gitkeep)
+│   ├── .gitkeep
+│   ├── driver_standings.json
+│   ├── constructor_standings.json
+│   ├── schedule.json
+│   ├── last_race_results.json
+│   └── last_updated.json
+├── templates/
+│   ├── base.html
+│   ├── index.html
+│   ├── drivers.html
+│   ├── teams.html
+│   ├── standings.html
+│   ├── calendar.html
+│   ├── driver_detail.html
+│   └── team_detail.html
+├── static/
+│   ├── css/
+│   │   └── ticker.css
+│   ├── js/
+│   │   ├── nav.js
+│   │   ├── ticker.js
+│   │   ├── standings.js
+│   │   └── calendar.js
+│   └── dist/
+│       └── output.css            ← Compiled Tailwind output
+├── src/
+│   └── input.css                 ← Tailwind source directives
+├── tailwind.config.js
+├── package.json
+├── requirements.txt
+├── .flaskenv                     ← FLASK_DEBUG=1 — committed to repo
+└── .venv/                        ← gitignored
+```
 
 ---
 
-_Last updated: Stage 4 complete — March 2026_
+## Open Decisions
+
+| Decision                                  | Status               | Notes                                                                                                             |
+| ----------------------------------------- | -------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Team colour palette                       | Resolved in Stage 2  | Team palette locked under `team.*` tokens                                                                         |
+| News card image treatment                 | Resolved in Stage 2  | No images on news cards — headline + category tag only                                                            |
+| Mobile nav behaviour                      | Resolved in Stage 3  | `nav-open` class pattern, shared `js/nav.js`                                                                      |
+| Team → driver detail navigation           | Resolved in Stage 4  | Implemented via Flask routes `/drivers/<driver_id>` and `/teams/<team_id>`                                        |
+| Calendar status derived dynamically       | Resolved in Stage 4  | Python derives status at runtime from `date.today()` — no hardcoding                                              |
+| Date formatting on rendered pages         | Resolved in Stage 5  | `format_date` Jinja2 filter registered in `app.py` — converts `YYYY-MM-DD` strings to `D Mon YYYY`                |
+| Sorting helper functions                  | Resolved in Stage 5  | Jolpica returns standings pre-sorted — sort helpers made redundant, skipped                                       |
+| Hardcoded ID mapping dicts                | Resolved in Stage 5  | `DRIVER_ID_MAP` and `CONSTRUCTOR_ID_MAP` in `fetcher/jolpica.py` — replaced by DB change detection in Stage 6     |
+| Driver/team master data source            | Resolved in Stage 5  | Stays in `f1_data.py` for Stage 5 — migrated to SQLite in Stage 6, `f1_data.py` deleted at Stage 6 close          |
+| `enrich_driver()` bridge pattern          | Resolved in Stage 5  | Temporary — deprecated in Stage 6 when DB joins return complete driver + team data in one query                   |
+| Team color in database                    | Deferred to Stage 6  | Seed `color` column in `teams` table during Stage 6 migration — one-time manual step                              |
+| Algorithmic slug derivation               | Deferred to Stage 6  | Replace hardcoded maps with DB-backed change detection — fetcher derives slug on new driver/constructor ingestion |
+| My Dashboard nav item                     | Deferred to Stage 7  | Added when user accounts are introduced                                                                           |
+| Active nav on detail pages                | Deferred to Stage 10 | `driver_detail` and `team_detail` endpoints have no nav match — polish item                                       |
+| Nav inline style block in base.html       | Deferred to Stage 10 | Move to `static/css/shared.css` during polish pass                                                                |
+| Ticker drag-from-position resume          | Deferred to Stage 9  | CSS animation + JS transform conflict — cleaner in React stateful component                                       |
+| Sticky nav                                | Deferred to Stage 10 | Polish item — `position: sticky` + z-index management with mobile menu                                            |
+| Timezone-aware race time display          | Deferred to Stage 10 | Store UTC in cache, convert in browser using `Intl.DateTimeFormat` — no server-side conversion needed             |
+| `%-d` date format flag                    | Deferred to Stage 10 | Mac/Linux only — revisit for production deployment environment                                                    |
+| Nav inline `<style>` block in `base.html` | Deferred to Stage 10 | Move to `static/css/shared.css` during polish pass                                                                |
+
+---
+
+_Last updated: Stage 5 complete — March 2026_

@@ -572,7 +572,7 @@ def get_team(team_id):
     return next((team for team in TEAMS if team["id"] == team_id), None)
 
 
-def enrich_driver_with_color(driver):
+def enrich_driver(driver):
     """Return a copy of the driver dict with team color key added.
 
     Looks up the driver's team by team_id and adds a 'color' key
@@ -582,4 +582,5 @@ def enrich_driver_with_color(driver):
     team = get_team(driver["team_id"])
     driver_copy = driver.copy()
     driver_copy["color"] = team["color"] if team else "#ffffff"
+    driver_copy["team_name"] = team["name"] if team else "Unknown"
     return driver_copy
