@@ -1,3 +1,9 @@
+"""
+Seed data for F1 Decoded database bootstrapping.
+Used only by seed.py — not imported by the running application.
+Do not import from this file in app.py or any route/query module.
+"""
+
 from datetime import date
 
 DRIVERS = [

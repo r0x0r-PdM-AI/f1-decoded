@@ -23,7 +23,7 @@
 | 3     | JavaScript Interactivity | ✅ Complete |
 | 4     | Flask Templating         | ✅ Complete |
 | 5     | Real Data Layer          | ✅ Complete |
-| 6     | Database Integration     | To Do       |
+| 6     | Database Integration     | ✅ Complete |
 | 7     | User Accounts            | To Do       |
 | 8     | Personalization          | To Do       |
 | 9     | React Frontend           | To Do       |
@@ -365,51 +365,6 @@ Contains four data lists and three helper functions. No Flask code — pure Pyth
 
 _Note: renamed from `enrich_driver_with_color()` in Stage 5 — now injects both color and team display name._
 
-**Driver dict shape:**
-
-```python
-{
-    "id": "charles-leclerc",      # URL slug
-    "name": "Charles Leclerc",
-    "team": "Ferrari",
-    "team_id": "ferrari",         # matches team slug
-    "nationality": "Monégasque",
-    "number": 16,
-    "points": 87,
-    "wins": 0,
-}
-```
-
-**Team dict shape:**
-
-```python
-{
-    "id": "ferrari",
-    "name": "Ferrari",
-    "nationality": "Italian",
-    "car_name": "SF-26",
-    "principal": "Fred Vasseur",
-    "color": "#E8002D",           # hex — used for inline styles
-    "driver_ids": ["charles-leclerc", "lewis-hamilton"],
-    "points": 148,
-    "wins": 0,
-}
-```
-
-**Race dict shape:**
-
-```python
-{
-    "round": 1,
-    "name": "Australian Grand Prix",
-    "circuit": "Albert Park Circuit",
-    "city": "Melbourne",          # added in Stage 4 — countries with multiple races
-    "country": "Australia",
-    "date": date(2026, 3, 8),
-    # "status" not stored — derived at runtime in calendar route
-}
-```
-
 ### Calendar Status Logic
 
 Status is derived dynamically in `app.py` on every `/calendar` request. Never stored in data.
@@ -607,8 +562,6 @@ Jolpica driver and constructor IDs differ from F1 Decoded slugs. Normalized at f
 - Jolpica uses `rb` (not `racing_bulls`) for Racing Bulls constructor ID
 - Non-classified drivers have no `position` key — `positionText` used instead, `"-"` mapped to `null`
 
-**Stage 6 plan:** Replace hardcoded maps with DB-backed change detection on ingestion. Fetcher detects new driver/constructor IDs, derives slug algorithmically, writes to mapping table. Hardcoded maps deprecated.
-
 ### Hybrid Data Architecture (Stage 5 only)
 
 Stage 5 uses a hybrid approach — live data from cache, static master data from `f1_data.py`:
@@ -622,18 +575,7 @@ Stage 5 uses a hybrid approach — live data from cache, static master data from
 | Team master data (cards, detail pages)   | `f1_data.py`                       |
 | Team color lookup for cache drivers      | `f1_data.py` via `enrich_driver()` |
 
-`enrich_driver()` bridges the two sources — cache driver dicts have `team_id` but no `color` or `team` display name. The function looks up the full team from `f1_data.py` and injects both fields. This is a **temporary bridge pattern** — deprecated in Stage 6 when database joins replace it.
-
-**Stage 6 deprecation path:**
-
-```
-Stage 5  → f1_data.py + Jolpica cache (hybrid)
-Stage 6  → SQLite replaces f1_data.py entirely
-Stage 6  → enrich_driver() removed — DB query returns complete data
-Stage 6  → f1_data.py deleted
-```
-
-Team color migrated to `teams` table in SQLite during Stage 6 migration, seeded once manually.
+`enrich_driver()` bridges the two sources — cache driver dicts have `team_id` but no `color` or `team` display name. This is a **temporary bridge pattern** — deprecated in Stage 6 when database joins replace it.
 
 ### Scheduler
 
@@ -641,32 +583,7 @@ APScheduler runs `fetch_all()` as a background job:
 
 - Fires immediately on startup via `next_run_time=datetime.now()`
 - Repeats every 60 minutes
-- `WERKZEUG_RUN_MAIN in ("1", "true")` check prevents double-start in Werkzeug debug mode — newer Werkzeug versions return `"true"`, older return `"1"`
-
-### Routes Updated in Stage 5
-
-| Route        | Change                                                                             |
-| ------------ | ---------------------------------------------------------------------------------- |
-| `/`          | Standings + schedule from cache; color/name via `enrich_driver()` and `get_team()` |
-| `/standings` | Full standings from cache; `enrich_driver()` for color + team name                 |
-| `/calendar`  | Schedule from cache; date comparison uses ISO string comparison                    |
-| `/refresh`   | New — manually triggers `fetch_all()`, returns 200 or 500                          |
-
-### Jinja2 Date Filter
-
-Registered in `app.py` as `format_date`. Converts `"YYYY-MM-DD"` strings to `"D Mon YYYY"` format (e.g. `8 Mar 2026`). Used in `calendar.html` and `index.html`. Handles `None` and malformed strings gracefully.
-
-```python
-@app.template_filter('format_date')
-def format_date_filter(date_str):
-    from datetime import datetime
-    try:
-        return datetime.strptime(date_str, "%Y-%m-%d").strftime("%-d %b %Y")
-    except (ValueError, TypeError):
-        return date_str or ""
-```
-
-_Note: `%-d` (strip leading zero) is Mac/Linux only — revisit for Stage 10 deployment._
+- `WERKZEUG_RUN_MAIN in ("1", "true")` check prevents double-start in Werkzeug debug mode
 
 ### Stage 5 — Completion Notes
 
@@ -695,9 +612,286 @@ _Note: `%-d` (strip leading zero) is Mac/Linux only — revisit for Stage 10 dep
 - Sort helpers skipped — Jolpica returns standings pre-sorted by position; sort logic became redundant
 - UTC stored in cache, timezone conversion deferred to Stage 10 (browser `Intl.DateTimeFormat`)
 - `.flaskenv` committed to repo for consistent dev environment across contributors
-- `flask --debug run` / `.flaskenv` with `FLASK_DEBUG=1` — auto-restart on file changes
 
 **Flask comfort at Stage 5 close:** 3.5 / 5
+
+---
+
+## Stage 6 — Database Integration
+
+### Architecture
+
+Stage 6 replaces the hybrid data architecture (Jolpica cache + `f1_data.py`) with a single source of truth: SQLite. All data — master records, standings, schedule, and race results — lives in `f1.db`. Flask routes query the DB exclusively via `db.py`. The JSON cache is retained as a debug fallback but is no longer load-bearing.
+
+**Data flow:**
+
+```
+App startup
+    ↓
+db.py — create_tables() — idempotent, runs every startup
+    ↓
+seed.py (one-time) — inserts drivers, teams, driver_team_seasons from f1_data.py
+    ↓
+fetcher/scheduler.py — init_scheduler()
+    ↓
+fetch_all() — calls Jolpica, writes to DB + JSON fallback
+    ↓
+backfill_missing_rounds() — fills any past rounds not yet in races table
+    ↓
+APScheduler — fetch_all() every 60 minutes
+    ↓
+app.py routes — query DB via db.py, pass dicts to templates
+    ↓
+Browser ← HTML response
+```
+
+### Schema
+
+**`drivers`** — master data, seeded from `f1_data.py`
+
+| Column        | Type    | Notes                             |
+| ------------- | ------- | --------------------------------- |
+| `id`          | INTEGER | PRIMARY KEY AUTOINCREMENT         |
+| `slug`        | TEXT    | UNIQUE NOT NULL — URL routing key |
+| `name`        | TEXT    | Full display name                 |
+| `first_name`  | TEXT    | Populated by fetcher on first run |
+| `last_name`   | TEXT    | Populated by fetcher on first run |
+| `code`        | TEXT    | Three-letter code e.g. `LEC`      |
+| `nationality` | TEXT    |                                   |
+| `number`      | INTEGER | Car number                        |
+
+**`teams`** — master data, seeded from `f1_data.py`
+
+| Column        | Type    | Notes                             |
+| ------------- | ------- | --------------------------------- |
+| `id`          | INTEGER | PRIMARY KEY AUTOINCREMENT         |
+| `slug`        | TEXT    | UNIQUE NOT NULL — URL routing key |
+| `name`        | TEXT    |                                   |
+| `nationality` | TEXT    |                                   |
+| `car_name`    | TEXT    |                                   |
+| `principal`   | TEXT    |                                   |
+| `color`       | TEXT    | Hex string e.g. `#E8002D`         |
+
+**`driver_team_seasons`** — driver-team assignment per season, handles mid-season changes
+
+| Column       | Type    | Notes                               |
+| ------------ | ------- | ----------------------------------- |
+| `id`         | INTEGER | PRIMARY KEY AUTOINCREMENT           |
+| `driver_id`  | INTEGER | FK → `drivers.id`                   |
+| `team_id`    | INTEGER | FK → `teams.id`                     |
+| `season`     | INTEGER | e.g. `2026`                         |
+| `round_from` | INTEGER | DEFAULT 1                           |
+| `round_to`   | INTEGER | NULL = active through end of season |
+
+_Mid-season change pattern: set `round_to` on outgoing driver row, insert new row for replacement with `round_from = N`._
+
+**`driver_standings`** — updated by fetcher on each run
+
+| Column      | Type    | Notes                     |
+| ----------- | ------- | ------------------------- |
+| `id`        | INTEGER | PRIMARY KEY AUTOINCREMENT |
+| `season`    | INTEGER |                           |
+| `driver_id` | INTEGER | FK → `drivers.id`         |
+| `position`  | INTEGER | Nullable                  |
+| `points`    | REAL    | DEFAULT 0                 |
+| `wins`      | INTEGER | DEFAULT 0                 |
+| UNIQUE      |         | `(season, driver_id)`     |
+
+**`constructor_standings`** — updated by fetcher on each run
+
+| Column     | Type    | Notes                     |
+| ---------- | ------- | ------------------------- |
+| `id`       | INTEGER | PRIMARY KEY AUTOINCREMENT |
+| `season`   | INTEGER |                           |
+| `team_id`  | INTEGER | FK → `teams.id`           |
+| `position` | INTEGER | Nullable                  |
+| `points`   | REAL    | DEFAULT 0                 |
+| `wins`     | INTEGER | DEFAULT 0                 |
+| UNIQUE     |         | `(season, team_id)`       |
+
+**`schedule`** — full season calendar, updated by fetcher
+
+| Column         | Type    | Notes                     |
+| -------------- | ------- | ------------------------- |
+| `id`           | INTEGER | PRIMARY KEY AUTOINCREMENT |
+| `season`       | INTEGER |                           |
+| `round`        | INTEGER |                           |
+| `race_name`    | TEXT    |                           |
+| `circuit_name` | TEXT    |                           |
+| `locality`     | TEXT    |                           |
+| `country`      | TEXT    |                           |
+| `date`         | TEXT    | ISO string `YYYY-MM-DD`   |
+| `time_utc`     | TEXT    |                           |
+| UNIQUE         |         | `(season, round)`         |
+
+**`races`** — one row per completed race, FK anchor for results
+
+| Column                  | Type    | Notes                                                                     |
+| ----------------------- | ------- | ------------------------------------------------------------------------- |
+| `id`                    | INTEGER | PRIMARY KEY AUTOINCREMENT                                                 |
+| `season`                | INTEGER |                                                                           |
+| `round`                 | INTEGER |                                                                           |
+| `fastest_lap_driver_id` | INTEGER | FK → `drivers.id`, derived from `FastestLap.rank == 1` in Jolpica results |
+| UNIQUE                  |         | `(season, round)`                                                         |
+
+**`race_results`** — one row per driver per race
+
+| Column             | Type    | Notes                                             |
+| ------------------ | ------- | ------------------------------------------------- |
+| `id`               | INTEGER | PRIMARY KEY AUTOINCREMENT                         |
+| `race_id`          | INTEGER | FK → `races.id`                                   |
+| `driver_id`        | INTEGER | FK → `drivers.id`                                 |
+| `team_id`          | INTEGER | FK → `teams.id` — historical fact, self-contained |
+| `position`         | INTEGER | Nullable for non-classified drivers               |
+| `position_display` | TEXT    | UI display value — see Position Display Map below |
+| `grid`             | INTEGER |                                                   |
+| `laps`             | INTEGER |                                                   |
+| `status`           | TEXT    | e.g. `"Finished"`, `"DNF"`                        |
+| `points`           | REAL    |                                                   |
+| `finish_time`      | TEXT    | Driver's finish time or gap                       |
+| `fastest_lap`      | TEXT    | Driver's personal best lap this race              |
+| UNIQUE             |         | `(race_id, driver_id)`                            |
+
+### Position Display Map
+
+Jolpica `positionText` values mapped to UI display strings:
+
+| Jolpica value | Display      | Meaning              |
+| ------------- | ------------ | -------------------- |
+| `"1"`–`"22"`  | `"1"`–`"22"` | Classified finishers |
+| `"R"`         | `"RET"`      | Retired              |
+| `"D"`         | `"DSQ"`      | Disqualified         |
+| `"W"`         | `"WTD"`      | Withdrawn            |
+| `"F"`         | `"DNQ"`      | Did not qualify      |
+| `"N"`         | `"NC"`       | Not classified       |
+| `"E"`         | `"EXC"`      | Excluded             |
+
+### Indexes
+
+```sql
+idx_dts_driver_season   ON driver_team_seasons(driver_id, season)
+idx_dts_team_season     ON driver_team_seasons(team_id, season)
+idx_results_race        ON race_results(race_id)
+idx_standings_driver    ON driver_standings(season, driver_id)
+idx_standings_team      ON constructor_standings(season, team_id)
+```
+
+### New Files
+
+| File      | Purpose                                                              |
+| --------- | -------------------------------------------------------------------- |
+| `db.py`   | DB connection, `create_tables()`, all read/write query functions     |
+| `seed.py` | One-time bootstrap — seeds `drivers`, `teams`, `driver_team_seasons` |
+
+### Modified Files
+
+| File                   | Change                                                                                                                                                                                                                   |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `fetcher/jolpica.py`   | Added `write_to_db()`, `fetch_race_results_by_round()`, `backfill_missing_rounds()`, `_parse_race_results_payload()` helper. `fetch_all()` calls `write_to_db()` after fetching. JSON writes retained as debug fallback. |
+| `fetcher/scheduler.py` | Startup sequence changed: `fetch_all()` → `backfill_missing_rounds()` → `scheduler.start()`. `next_run_time` removed from job — initial fetch handled explicitly.                                                        |
+| `app.py`               | All imports from `f1_cache.py` and `f1_data.py` replaced with `db.py` query functions. `NEWS` list moved inline. `enrich_driver()` calls removed — DB queries return enriched data directly.                             |
+
+### Deleted Files
+
+| File          | Reason                                       |
+| ------------- | -------------------------------------------- |
+| `f1_cache.py` | Replaced entirely by `db.py` query functions |
+
+### Retained Files (role changed)
+
+| File         | New role                                                                                                                                                            |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `f1_data.py` | Seed-only data source — used by `seed.py` only, not imported by the running application. Module docstring marks this explicitly. `NEWS` list extracted to `app.py`. |
+
+### Query Functions in `db.py`
+
+| Function                            | Returns                                                                                     |
+| ----------------------------------- | ------------------------------------------------------------------------------------------- |
+| `get_driver_standings(season)`      | List — position, points, wins, driver slug/name/code, team name/slug/color                  |
+| `get_constructor_standings(season)` | List — position, points, wins, team slug/name/color                                         |
+| `get_schedule(season)`              | List — all schedule columns                                                                 |
+| `get_all_drivers(season)`           | List — driver fields + team name/slug/color, ordered by constructor standing then last name |
+| `get_all_teams(season)`             | List — all team fields + `standing_position`, ordered by constructor standing               |
+| `get_driver_by_slug(slug, season)`  | Single dict — driver + team data + standings, or None                                       |
+| `get_team_by_slug(slug, season)`    | Single dict — team data + standings + `drivers` list, or None                               |
+
+### Startup Sequence
+
+```
+flask run
+    ↓
+create_tables()         — idempotent schema creation
+    ↓
+init_scheduler()
+    ↓
+fetch_all()             — populates schedule, standings, last race results
+    ↓
+backfill_missing_rounds() — fetches any past rounds not yet in races table
+    ↓
+scheduler.start()       — fetch_all() fires every 60 minutes
+```
+
+### Key Design Decisions
+
+**Integer PKs with slug as unique index** — `id INTEGER PRIMARY KEY AUTOINCREMENT` on `drivers` and `teams`. Slug is a unique indexed column used for URL routing (`WHERE slug = ?`), not a foreign key. Protects against rename cascades when team or driver names change.
+
+**`driver_team_seasons` junction table** — driver-team relationship stored with `season`, `round_from`, `round_to`. Handles multi-season history and mid-season driver changes without schema changes. Active assignment queried with `round_to IS NULL`.
+
+**`race_results.team_id` is not redundant** — stores the team a driver raced for in that specific race as a historical fact. Independent of `driver_team_seasons`. If team assignments change retroactively, result records remain accurate.
+
+**`races` and `schedule` are separate tables** — `schedule` is populated at season start from the Jolpica calendar endpoint. `races` rows are created when results are written. Joined on `(season, round)` when both are needed. Keeping them separate preserves the semantic distinction between "planned event" and "completed race."
+
+**`fastest_lap_driver_id` derived at write time** — Jolpica does not explicitly surface the fastest lap holder. The fetcher finds the result entry where `FastestLap.rank == 1` and resolves that driver's integer ID before writing the `races` row.
+
+**Single tables with `season` column** — no archive tables. All historical data lives in the same tables, filtered by `season`. F1 data volume (24 races × 22 drivers × N seasons) is trivially small for SQLite. Cross-season queries require no table switching.
+
+**`INSERT OR REPLACE` for upsert** — standings and schedule use `INSERT OR REPLACE` against `UNIQUE(season, ...)` constraints. Safe to run on every fetch cycle. `race_results` child rows are explicitly deleted before replacing the parent `races` row to avoid FK orphan conflicts.
+
+**`executescript()` for schema creation** — all `CREATE TABLE` and `CREATE INDEX` statements run as a single atomic block. Partial schema state on failure is not possible.
+
+**`row_factory = sqlite3.Row`** — all connections use column-name access. Query results converted to plain dicts via `dict(row)` before returning from `db.py` functions. Templates receive standard Python dicts — no sqlite3 Row objects leak into the template layer.
+
+**Backfill on startup** — `backfill_missing_rounds()` queries `schedule` for past rounds not yet in `races`, fetches and writes only the gaps. Self-limiting — becomes a no-op after the first complete run. Handles cold-start deployment with multiple past rounds gracefully.
+
+**`f1_data.py` retained as seed-only** — not deleted at Stage 6 close. Required by `seed.py` for bootstrapping master data. Marked with module docstring. Not imported anywhere in the running application.
+
+**JSON cache retained as debug fallback** — `fetch_all()` still writes JSON files to `data/`. Not read by any route. Retained for debugging visibility into raw Jolpica responses. Removed at Stage 10 polish.
+
+### Stage 6 — Completion Notes
+
+**New concepts introduced in Stage 6:**
+
+- SQLite — file-based relational database, no server required
+- `sqlite3` — Python stdlib DB module, no install needed
+- Schema design — tables, columns, primary keys, foreign keys, unique constraints
+- `CREATE TABLE IF NOT EXISTS` — idempotent schema creation
+- `PRAGMA foreign_keys = ON` — SQLite FK enforcement is opt-in per connection
+- `sqlite3.Row` + `row_factory` — column-name access on query results
+- Raw SQL — `SELECT`, `INSERT OR REPLACE`, `INSERT OR IGNORE`, `UPDATE`, `JOIN`, `LEFT JOIN`, `WHERE`, `ORDER BY`, `NULLS LAST`
+- Junction table pattern — many-to-many relationship with additional attributes (`round_from`, `round_to`)
+- Date-ranged rows — standard pattern for time-bounded relationships
+- Upsert pattern — `INSERT OR REPLACE` with `UNIQUE` constraint as conflict target
+- Composite primary keys — `UNIQUE(season, round)`, `UNIQUE(race_id, driver_id)`
+- Integer autoincrement PK vs natural key — slug as routing key, integer as FK reference
+- One-to-many relationship — `races` → `race_results`
+- Seeding script — one-time data bootstrap separate from application runtime
+- `executescript()` — atomic multi-statement DDL execution
+- Cold-start backfill pattern — detect and fill gaps on startup rather than assuming complete data
+
+**Key decisions made during Stage 6:**
+
+- Integer PKs chosen over slug PKs — decouples URL routing from DB identity, protects against rename cascades
+- `driver_team_seasons` junction table — correct relational model for driver-team-year relationship, implemented in Stage 6 rather than deferred
+- Mid-season driver change handled via `round_from`/`round_to` range — admin data entry (updating rows when real changes occur) captured as post-Stage 10 enhancement
+- Single tables with `season` column chosen over archive tables — data volume too small to justify complexity
+- `races` and `schedule` kept as separate tables — semantic distinction preserved
+- Sprint race results deferred — different Jolpica endpoints, schema additions required, post-Stage 10
+- Fastest lap bonus point (2019–2026) — historical period noted, no application logic needed
+- Pre-season ordering by previous year standings — current season query returns alphabetical when no standings exist; post-Stage 10 enhancement
+- Backfill integrated into scheduler startup — `fetch_all()` first, then `backfill_missing_rounds()`, then `scheduler.start()`
+- JSON cache retained — removed at Stage 10 polish, not Stage 6
+
+**Flask comfort at Stage 6 close:** 4 / 5
 
 ---
 
@@ -741,7 +935,7 @@ Two separate colour namespaces — site UI accent and team identity colours — 
 
 #### Team Identity Tokens
 
-Token names use hyphenated slugs to match `f1_data.py` team IDs (and Jolpica normalized slugs). Defined in `tailwind.config.js` under `team.*` namespace. Used only for static Tailwind classes — dynamic team colors on cards use inline styles.
+Token names use hyphenated slugs matching `teams.slug` in the database. Defined in `tailwind.config.js` under `team.*` namespace. Used only for static Tailwind classes — dynamic team colors on cards use inline styles sourced from `teams.color`.
 
 ---
 
@@ -752,7 +946,7 @@ Token names use hyphenated slugs to match `f1_data.py` team IDs (and Jolpica nor
 - **Installation:** npm (not CDN)
 - **Rationale:** CDN cannot access `tailwind.config.js` — custom tokens require a proper npm install and build step.
 
-### tailwind.config.js (current — Stage 4, unchanged in Stage 5)
+### tailwind.config.js (current — Stage 4, unchanged through Stage 6)
 
 ```js
 module.exports = {
@@ -800,18 +994,19 @@ module.exports = {
 
 ---
 
-## Folder Structure (current — Stage 5)
+## Folder Structure (current — Stage 6)
 
 ```
 f1-decoded/
-├── app.py                        ← Flask application — all routes, scheduler init, date filter
-├── f1_data.py                    ← Master data — DRIVERS, TEAMS, RACES, NEWS + helpers (deprecated Stage 6)
-├── f1_cache.py                   ← Cache reader — reads JSON files from data/
+├── app.py                        ← Flask application — all routes, scheduler init, date filter, NEWS list
+├── db.py                         ← DB connection, create_tables(), all query functions
+├── seed.py                       ← One-time bootstrap — seeds drivers, teams, driver_team_seasons
+├── f1_data.py                    ← Seed-only data source — used by seed.py only, not runtime app
 ├── fetcher/
 │   ├── __init__.py               ← Package marker
-│   ├── jolpica.py                ← Jolpica API client — fetch functions, ID maps, fetch_all()
-│   └── scheduler.py              ← APScheduler setup — background fetch job
-├── data/                         ← Generated JSON cache (gitignored except .gitkeep)
+│   ├── jolpica.py                ← Jolpica API client — fetch, parse, write_to_db, backfill
+│   └── scheduler.py              ← APScheduler setup — fetch_all → backfill → scheduler.start
+├── data/                         ← JSON debug fallback (gitignored except .gitkeep)
 │   ├── .gitkeep
 │   ├── driver_standings.json
 │   ├── constructor_standings.json
@@ -839,6 +1034,7 @@ f1-decoded/
 │       └── output.css            ← Compiled Tailwind output
 ├── src/
 │   └── input.css                 ← Tailwind source directives
+├── f1.db                         ← SQLite database (gitignored)
 ├── tailwind.config.js
 ├── package.json
 ├── requirements.txt
@@ -850,29 +1046,36 @@ f1-decoded/
 
 ## Open Decisions
 
-| Decision                                  | Status               | Notes                                                                                                             |
-| ----------------------------------------- | -------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Team colour palette                       | Resolved in Stage 2  | Team palette locked under `team.*` tokens                                                                         |
-| News card image treatment                 | Resolved in Stage 2  | No images on news cards — headline + category tag only                                                            |
-| Mobile nav behaviour                      | Resolved in Stage 3  | `nav-open` class pattern, shared `js/nav.js`                                                                      |
-| Team → driver detail navigation           | Resolved in Stage 4  | Implemented via Flask routes `/drivers/<driver_id>` and `/teams/<team_id>`                                        |
-| Calendar status derived dynamically       | Resolved in Stage 4  | Python derives status at runtime from `date.today()` — no hardcoding                                              |
-| Date formatting on rendered pages         | Resolved in Stage 5  | `format_date` Jinja2 filter registered in `app.py` — converts `YYYY-MM-DD` strings to `D Mon YYYY`                |
-| Sorting helper functions                  | Resolved in Stage 5  | Jolpica returns standings pre-sorted — sort helpers made redundant, skipped                                       |
-| Hardcoded ID mapping dicts                | Resolved in Stage 5  | `DRIVER_ID_MAP` and `CONSTRUCTOR_ID_MAP` in `fetcher/jolpica.py` — replaced by DB change detection in Stage 6     |
-| Driver/team master data source            | Resolved in Stage 5  | Stays in `f1_data.py` for Stage 5 — migrated to SQLite in Stage 6, `f1_data.py` deleted at Stage 6 close          |
-| `enrich_driver()` bridge pattern          | Resolved in Stage 5  | Temporary — deprecated in Stage 6 when DB joins return complete driver + team data in one query                   |
-| Team color in database                    | Deferred to Stage 6  | Seed `color` column in `teams` table during Stage 6 migration — one-time manual step                              |
-| Algorithmic slug derivation               | Deferred to Stage 6  | Replace hardcoded maps with DB-backed change detection — fetcher derives slug on new driver/constructor ingestion |
-| My Dashboard nav item                     | Deferred to Stage 7  | Added when user accounts are introduced                                                                           |
-| Active nav on detail pages                | Deferred to Stage 10 | `driver_detail` and `team_detail` endpoints have no nav match — polish item                                       |
-| Nav inline style block in base.html       | Deferred to Stage 10 | Move to `static/css/shared.css` during polish pass                                                                |
-| Ticker drag-from-position resume          | Deferred to Stage 9  | CSS animation + JS transform conflict — cleaner in React stateful component                                       |
-| Sticky nav                                | Deferred to Stage 10 | Polish item — `position: sticky` + z-index management with mobile menu                                            |
-| Timezone-aware race time display          | Deferred to Stage 10 | Store UTC in cache, convert in browser using `Intl.DateTimeFormat` — no server-side conversion needed             |
-| `%-d` date format flag                    | Deferred to Stage 10 | Mac/Linux only — revisit for production deployment environment                                                    |
-| Nav inline `<style>` block in `base.html` | Deferred to Stage 10 | Move to `static/css/shared.css` during polish pass                                                                |
+| Decision                                  | Status                 | Notes                                                                                                                                                                                     |
+| ----------------------------------------- | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Team colour palette                       | Resolved in Stage 2    | Team palette locked under `team.*` tokens                                                                                                                                                 |
+| News card image treatment                 | Resolved in Stage 2    | No images on news cards — headline + category tag only                                                                                                                                    |
+| Mobile nav behaviour                      | Resolved in Stage 3    | `nav-open` class pattern, shared `js/nav.js`                                                                                                                                              |
+| Team → driver detail navigation           | Resolved in Stage 4    | Implemented via Flask routes `/drivers/<driver_id>` and `/teams/<team_id>`                                                                                                                |
+| Calendar status derived dynamically       | Resolved in Stage 4    | Python derives status at runtime from `date.today()` — no hardcoding                                                                                                                      |
+| Date formatting on rendered pages         | Resolved in Stage 5    | `format_date` Jinja2 filter registered in `app.py` — converts `YYYY-MM-DD` strings to `D Mon YYYY`                                                                                        |
+| Hardcoded ID mapping dicts                | Resolved in Stage 5    | `DRIVER_ID_MAP` and `CONSTRUCTOR_ID_MAP` in `fetcher/jolpica.py`                                                                                                                          |
+| Driver/team master data source            | Resolved in Stage 6    | Migrated to SQLite — `f1_data.py` retained as seed-only                                                                                                                                   |
+| `enrich_driver()` bridge pattern          | Resolved in Stage 6    | Removed — DB joins return complete driver + team data in one query                                                                                                                        |
+| Team color in database                    | Resolved in Stage 6    | `color` column seeded in `teams` table via `seed.py`                                                                                                                                      |
+| Driver ordering on /drivers               | Resolved in Stage 6    | Grouped by team, teams ordered by constructor standing                                                                                                                                    |
+| Team ordering on /teams                   | Resolved in Stage 6    | Ordered by constructor standing position                                                                                                                                                  |
+| My Dashboard nav item                     | Deferred to Stage 7    | Added when user accounts are introduced                                                                                                                                                   |
+| Active nav on detail pages                | Deferred to Stage 10   | `driver_detail` and `team_detail` endpoints have no nav match — polish item                                                                                                               |
+| Nav inline style block in base.html       | Deferred to Stage 10   | Move to `static/css/shared.css` during polish pass                                                                                                                                        |
+| Ticker drag-from-position resume          | Deferred to Stage 9    | CSS animation + JS transform conflict — cleaner in React stateful component                                                                                                               |
+| Sticky nav                                | Deferred to Stage 10   | Polish item — `position: sticky` + z-index management with mobile menu                                                                                                                    |
+| Timezone-aware race time display          | Deferred to Stage 10   | Store UTC in DB, convert in browser using `Intl.DateTimeFormat` — no server-side conversion needed                                                                                        |
+| `%-d` date format flag                    | Deferred to Stage 10   | Mac/Linux only — revisit for production deployment environment                                                                                                                            |
+| JSON cache removal                        | Deferred to Stage 10   | `data/*.json` files retained as debug fallback — remove during polish pass                                                                                                                |
+| Algorithmic slug derivation               | Deferred post-Stage 10 | Replace hardcoded `DRIVER_ID_MAP` / `CONSTRUCTOR_ID_MAP` with DB-backed change detection on ingestion                                                                                     |
+| Seed data automation                      | Deferred post-Stage 10 | Replace `f1_data.py` + `seed.py` with programmatic bootstrap — master data sourced and maintained without a manually edited Python file. Includes mid-season driver/team change handling. |
+| Pre-season ordering by previous standings | Deferred post-Stage 10 | Before any current-season results exist, order drivers and teams by previous season's final standings rather than alphabetically                                                          |
+| Smart race-aware scheduler                | Deferred post-Stage 10 | Replace hourly APScheduler interval with a race-calendar-aware scheduler — wakes up at race-specific times rather than polling every hour                                                 |
+| Sprint race results                       | Deferred post-Stage 10 | Six rounds per season have sprint races. Requires `race_type` column or dedicated table, plus separate Jolpica sprint endpoints                                                           |
+| Mid-season change admin tooling           | Deferred post-Stage 10 | When a real mid-season driver change occurs, `driver_team_seasons` rows must be updated manually. A simple admin route or script to manage this is needed                                 |
+| Fastest lap bonus point history           | Deferred post-Stage 10 | Bonus point system ran 2019–2026. If cross-season historical accuracy is ever required, points calculation logic will need era-awareness                                                  |
 
 ---
 
-_Last updated: Stage 5 complete — March 2026_
+_Last updated: Stage 6 complete — March 2026_

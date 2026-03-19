@@ -1,0 +1,293 @@
+"""SQLite database setup and connection helpers for F1 Decoded."""
+
+import os
+import sqlite3
+
+DB_PATH = os.path.abspath(os.path.join(os.path.dirname(__file__), "f1.db"))
+
+
+def get_connection():
+    """Create a SQLite connection with row access by column name."""
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys = ON")
+    return conn
+
+
+def create_tables():
+    """Create all Stage 6 database tables and supporting indexes."""
+    with get_connection() as conn:
+        conn.executescript(
+            """
+            CREATE TABLE IF NOT EXISTS drivers (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                slug TEXT UNIQUE NOT NULL,
+                name TEXT NOT NULL,
+                first_name TEXT,
+                last_name TEXT,
+                code TEXT,
+                nationality TEXT,
+                number INTEGER
+            );
+
+            CREATE TABLE IF NOT EXISTS teams (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                slug TEXT UNIQUE NOT NULL,
+                name TEXT NOT NULL,
+                nationality TEXT,
+                car_name TEXT,
+                principal TEXT,
+                color TEXT
+            );
+
+            CREATE TABLE IF NOT EXISTS driver_team_seasons (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                driver_id INTEGER NOT NULL REFERENCES drivers(id),
+                team_id INTEGER NOT NULL REFERENCES teams(id),
+                season INTEGER NOT NULL,
+                round_from INTEGER NOT NULL DEFAULT 1,
+                round_to INTEGER
+            );
+
+            CREATE TABLE IF NOT EXISTS driver_standings (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                season INTEGER NOT NULL,
+                driver_id INTEGER NOT NULL REFERENCES drivers(id),
+                position INTEGER,
+                points REAL NOT NULL DEFAULT 0,
+                wins INTEGER NOT NULL DEFAULT 0,
+                UNIQUE(season, driver_id)
+            );
+
+            CREATE TABLE IF NOT EXISTS constructor_standings (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                season INTEGER NOT NULL,
+                team_id INTEGER NOT NULL REFERENCES teams(id),
+                position INTEGER,
+                points REAL NOT NULL DEFAULT 0,
+                wins INTEGER NOT NULL DEFAULT 0,
+                UNIQUE(season, team_id)
+            );
+
+            CREATE TABLE IF NOT EXISTS schedule (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                season INTEGER NOT NULL,
+                round INTEGER NOT NULL,
+                race_name TEXT NOT NULL,
+                circuit_name TEXT,
+                locality TEXT,
+                country TEXT,
+                date TEXT NOT NULL,
+                time_utc TEXT,
+                UNIQUE(season, round)
+            );
+
+            CREATE TABLE IF NOT EXISTS races (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                season INTEGER NOT NULL,
+                round INTEGER NOT NULL,
+                fastest_lap_driver_id INTEGER REFERENCES drivers(id),
+                UNIQUE(season, round)
+            );
+
+            CREATE TABLE IF NOT EXISTS race_results (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                race_id INTEGER NOT NULL REFERENCES races(id),
+                driver_id INTEGER NOT NULL REFERENCES drivers(id),
+                team_id INTEGER NOT NULL REFERENCES teams(id),
+                position INTEGER,
+                position_display TEXT,
+                grid INTEGER,
+                laps INTEGER,
+                status TEXT,
+                points REAL,
+                finish_time TEXT,
+                fastest_lap TEXT,
+                UNIQUE(race_id, driver_id)
+            );
+
+            CREATE INDEX IF NOT EXISTS idx_dts_driver_season
+            ON driver_team_seasons(driver_id, season);
+
+            CREATE INDEX IF NOT EXISTS idx_dts_team_season
+            ON driver_team_seasons(team_id, season);
+
+            CREATE INDEX IF NOT EXISTS idx_results_race
+            ON race_results(race_id);
+
+            CREATE INDEX IF NOT EXISTS idx_standings_driver
+            ON driver_standings(season, driver_id);
+
+            CREATE INDEX IF NOT EXISTS idx_standings_team
+            ON constructor_standings(season, team_id);
+            """
+        )
+
+
+def get_driver_standings(season=2026):
+    conn = get_connection()
+    try:
+        rows = conn.execute(
+            """
+            SELECT ds.position, ds.points, ds.wins,
+                   d.slug, d.name, d.code,
+                   t.name as team_name, t.slug as team_slug, t.color
+            FROM driver_standings ds
+            JOIN drivers d ON ds.driver_id = d.id
+            JOIN driver_team_seasons dts ON d.id = dts.driver_id
+              AND dts.season = ?
+              AND dts.round_to IS NULL
+            JOIN teams t ON dts.team_id = t.id
+            WHERE ds.season = ?
+            ORDER BY ds.position ASC NULLS LAST
+            """,
+            (season, season),
+        ).fetchall()
+        return [dict(row) for row in rows]
+    finally:
+        conn.close()
+
+
+def get_constructor_standings(season=2026):
+    conn = get_connection()
+    try:
+        rows = conn.execute(
+            """
+            SELECT cs.position, cs.points, cs.wins,
+                   t.slug, t.name, t.color
+            FROM constructor_standings cs
+            JOIN teams t ON cs.team_id = t.id
+            WHERE cs.season = ?
+            ORDER BY cs.position ASC NULLS LAST
+            """,
+            (season,),
+        ).fetchall()
+        return [dict(row) for row in rows]
+    finally:
+        conn.close()
+
+
+def get_schedule(season=2026):
+    conn = get_connection()
+    try:
+        rows = conn.execute(
+            """
+            SELECT * FROM schedule
+            WHERE season = ?
+            ORDER BY round ASC
+            """,
+            (season,),
+        ).fetchall()
+        return [dict(row) for row in rows]
+    finally:
+        conn.close()
+
+
+def get_all_drivers(season=2026):
+    conn = get_connection()
+    try:
+        rows = conn.execute(
+            """
+            SELECT d.slug, d.name, d.first_name, d.last_name,
+                   d.code, d.nationality, d.number,
+                   t.name as team_name, t.slug as team_slug, t.color
+            FROM drivers d
+            JOIN driver_team_seasons dts ON d.id = dts.driver_id
+              AND dts.season = ?
+              AND dts.round_to IS NULL
+            JOIN teams t ON dts.team_id = t.id
+                        JOIN constructor_standings cs ON dts.team_id = cs.team_id
+                            AND cs.season = ?
+                        ORDER BY cs.position ASC NULLS LAST, d.last_name ASC
+            """,
+                        (season, season),
+        ).fetchall()
+        return [dict(row) for row in rows]
+    finally:
+        conn.close()
+
+
+def get_all_teams(season=2026):
+    conn = get_connection()
+    try:
+        rows = conn.execute(
+            """
+                        SELECT t.*, cs.position as standing_position
+                        FROM teams t
+                        LEFT JOIN constructor_standings cs ON t.id = cs.team_id
+                            AND cs.season = ?
+                        ORDER BY cs.position ASC NULLS LAST
+                        """,
+                        (season,),
+        ).fetchall()
+        return [dict(row) for row in rows]
+    finally:
+        conn.close()
+
+
+def get_driver_by_slug(slug, season=2026):
+    conn = get_connection()
+    try:
+        row = conn.execute(
+            """
+            SELECT d.slug, d.name, d.first_name, d.last_name,
+                                     d.code, d.nationality, d.number,
+                                     ds.points, ds.wins, ds.position,
+                   t.name as team_name, t.slug as team_slug, t.color
+            FROM drivers d
+            JOIN driver_team_seasons dts ON d.id = dts.driver_id
+              AND dts.season = ?
+              AND dts.round_to IS NULL
+            JOIN teams t ON dts.team_id = t.id
+                        LEFT JOIN driver_standings ds ON d.id = ds.driver_id
+                            AND ds.season = ?
+            WHERE d.slug = ?
+            """,
+                        (season, season, slug),
+        ).fetchone()
+        return dict(row) if row else None
+    finally:
+        conn.close()
+
+
+def get_team_by_slug(slug, season=2026):
+    conn = get_connection()
+    try:
+        team_row = conn.execute(
+            """
+            SELECT t.*, cs.points, cs.wins, cs.position as standing_position
+            FROM teams t
+            LEFT JOIN constructor_standings cs ON t.id = cs.team_id
+              AND cs.season = ?
+            WHERE t.slug = ?
+            """,
+            (season, slug),
+        ).fetchone()
+        if team_row is None:
+            return None
+
+        driver_rows = conn.execute(
+            """
+            SELECT d.slug, d.name, d.first_name, d.last_name,
+                   d.code, d.nationality, d.number
+            FROM drivers d
+            JOIN driver_team_seasons dts ON d.id = dts.driver_id
+              AND dts.season = ?
+              AND dts.round_to IS NULL
+            JOIN teams t ON dts.team_id = t.id
+            WHERE t.slug = ?
+            ORDER BY d.last_name ASC
+            """,
+            (season, slug),
+        ).fetchall()
+
+        team = dict(team_row)
+        team["drivers"] = [dict(row) for row in driver_rows]
+        return team
+    finally:
+        conn.close()
+
+
+if __name__ == "__main__":
+    create_tables()
+    print("Tables created successfully.")

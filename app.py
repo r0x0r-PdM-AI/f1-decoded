@@ -1,24 +1,37 @@
 from flask import Flask, render_template, abort
 from datetime import date
-from f1_cache import (
+from db import (
     get_driver_standings,
     get_constructor_standings,
     get_schedule,
-    get_last_race_results,
+    get_all_drivers,
+    get_all_teams,
+    get_driver_by_slug,
+    get_team_by_slug,
 )
 from fetcher.scheduler import init_scheduler
-from f1_data import (
-    DRIVERS,
-    TEAMS,
-    NEWS,
-    get_driver,
-    get_team,
-    enrich_driver,
-)
 
 
 app = Flask(__name__)
 
+NEWS = [
+    {
+        "headline": "Norris Takes Dominant Win At Season Opener In Melbourne",
+        "category": "Race Report",
+    },
+    {
+        "headline": "Red Bull Reveals Aggressive Floor Update Ahead Of Jeddah",
+        "category": "Technical",
+    },
+    {
+        "headline": "Hamilton Speaks On His First Race In Ferrari Red",
+        "category": "Driver News",
+    },
+    {
+        "headline": "Early Standings Signal Three-Way Title Fight In 2026",
+        "category": "Championship",
+    },
+]
 
 
 @app.template_filter('format_date')
@@ -37,12 +50,12 @@ if os.environ.get("WERKZEUG_RUN_MAIN") in ("1", "true") or not app.debug:
 
 @app.route("/")
 def index():
-    driver_standings = get_driver_standings() or []
-    constructor_standings = get_constructor_standings() or []
-    top3_drivers = [enrich_driver(d) for d in driver_standings[:3]]
-    top3_teams = [get_team(t["team_id"]) for t in constructor_standings[:3]]
+    driver_standings = get_driver_standings()
+    constructor_standings = get_constructor_standings()
+    top3_drivers = driver_standings[:3]
+    top3_teams = constructor_standings[:3]
 
-    schedule = get_schedule() or []
+    schedule = get_schedule()
     today = date.today().isoformat()
     next_race = next((race for race in schedule if race["date"] >= today), None)
     return render_template(
@@ -56,29 +69,30 @@ def index():
 
 @app.route("/drivers")
 def drivers_list():
-    drivers = [enrich_driver(d) for d in DRIVERS]
+    drivers = get_all_drivers()
     return render_template("drivers.html", drivers=drivers)
 
 
 @app.route("/teams")
 def teams_list():
-    return render_template("teams.html", teams=TEAMS)
+    teams = get_all_teams()
+    return render_template("teams.html", teams=teams)
 
 
 @app.route("/standings")
 def standings():
-    driver_standings = get_driver_standings() or []
-    constructor_standings = get_constructor_standings() or []
+    driver_standings = get_driver_standings()
+    constructor_standings = get_constructor_standings()
     return render_template(
         "standings.html",
-        driver_standings=[enrich_driver(d) for d in driver_standings],
+        driver_standings=driver_standings,
         constructor_standings=constructor_standings,
     )
 
 
 @app.route("/calendar")
 def calendar():
-    schedule = get_schedule() or []
+    schedule = get_schedule()
     today = date.today().isoformat()
     past_races = [race for race in schedule if race["date"] < today]
     future_races = [race for race in schedule if race["date"] >= today]
@@ -113,22 +127,20 @@ def refresh():
 
 @app.route("/drivers/<driver_id>")
 def driver_detail(driver_id):
-    driver = get_driver(driver_id)
+    driver = get_driver_by_slug(driver_id)
     if driver is None:
         abort(404)
 
-    driver = enrich_driver(driver)
     return render_template("driver_detail.html", driver=driver)
 
 
 @app.route("/teams/<team_id>")
 def team_detail(team_id):
-    team = get_team(team_id)
+    team = get_team_by_slug(team_id)
     if team is None:
         abort(404)
 
-    drivers = [get_driver(did) for did in team["driver_ids"]]
-    return render_template("team_detail.html", team=team, drivers=drivers)
+    return render_template("team_detail.html", team=team, drivers=team["drivers"])
 
 
 if __name__ == "__main__":

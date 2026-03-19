@@ -4,12 +4,15 @@ from datetime import datetime
 
 from apscheduler.schedulers.background import BackgroundScheduler
 
-from fetcher.jolpica import fetch_all
+from fetcher.jolpica import fetch_all, backfill_missing_rounds
 
 
 def init_scheduler():
     scheduler = BackgroundScheduler()
-    scheduler.add_job(fetch_all, "interval", minutes=60, next_run_time=datetime.now())
+    fetch_all()
+    backfill_missing_rounds()
+    print("Backfill complete.")
+    scheduler.add_job(fetch_all, "interval", minutes=60)
     scheduler.start()
     print("Scheduler started — fetch job runs every 60 minutes")
     return scheduler
