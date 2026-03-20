@@ -3,9 +3,17 @@
 <section class="w-full border-t border-silver-600 bg-carbon-950 py-16">
   <div class="mx-auto w-full max-w-7xl px-6 lg:px-8">
     <h1 class="font-display text-5xl uppercase text-accent-white">Calendar</h1>
-    <p class="mt-2 font-body text-sm uppercase tracking-widest text-silver-400">
-      2026 Season — 24 Rounds
-    </p>
+    <div class="mt-2 flex items-center justify-between">
+      <p class="font-body text-sm uppercase tracking-widest text-silver-400">
+        2026 Season — 24 Rounds
+      </p>
+      <button
+        id="time-toggle"
+        class="border border-silver-600 px-3 py-1 font-body text-xs uppercase tracking-widest text-silver-400 transition-colors hover:border-accent-amber hover:text-accent-amber"
+      >
+        My Time
+      </button>
+    </div>
   </div>
 </section>
 
@@ -33,9 +41,19 @@
             </div>
           </div>
           <div class="flex items-center gap-4">
-            <span class="font-body text-xs text-silver-400"
-              >{{ race.date | format_date }}</span
-            >
+            <div class="flex flex-col items-end gap-1">
+              <span class="font-body text-xs text-silver-400"
+                >{{ race.date | format_date }}</span
+              >
+              {% if race.time_utc %}
+              <span
+                class="race-local-time font-body text-xs text-silver-400"
+                data-date="{{ race.date }}"
+                data-utc="{{ race.time_utc }}"
+                >{{ race.time_utc | replace('Z', '') }} UTC</span
+              >
+              {% endif %}
+            </div>
             <span
               class="px-2 py-1 font-body text-xs uppercase tracking-widest border border-accent-amber text-accent-amber"
               >Next Race</span
@@ -64,9 +82,19 @@
             </div>
           </div>
           <div class="flex items-center gap-4">
-            <span class="font-body text-xs text-silver-400"
-              >{{ race.date | format_date }}</span
-            >
+            <div class="flex flex-col items-end gap-1">
+              <span class="font-body text-xs text-silver-400"
+                >{{ race.date | format_date }}</span
+              >
+              {% if race.time_utc %}
+              <span
+                class="race-local-time font-body text-xs text-silver-400"
+                data-date="{{ race.date }}"
+                data-utc="{{ race.time_utc }}"
+                >{{ race.time_utc | replace('Z', '') }} UTC</span
+              >
+              {% endif %}
+            </div>
             <span
               class="px-2 py-1 font-body text-xs uppercase tracking-widest border border-silver-600 text-silver-400"
               >Previous</span
@@ -95,9 +123,19 @@
             </div>
           </div>
           <div class="flex items-center gap-4">
-            <span class="font-body text-xs text-silver-600"
-              >{{ race.date | format_date }}</span
-            >
+            <div class="flex flex-col items-end gap-1">
+              <span class="font-body text-xs text-silver-600"
+                >{{ race.date | format_date }}</span
+              >
+              {% if race.time_utc %}
+              <span
+                class="race-local-time font-body text-xs text-silver-600"
+                data-date="{{ race.date }}"
+                data-utc="{{ race.time_utc }}"
+                >{{ race.time_utc | replace('Z', '') }} UTC</span
+              >
+              {% endif %}
+            </div>
             <span
               class="px-2 py-1 font-body text-xs uppercase tracking-widest border border-silver-600 text-silver-600"
               >Past</span
@@ -126,9 +164,19 @@
             </div>
           </div>
           <div class="flex items-center gap-4">
-            <span class="font-body text-xs text-silver-400"
-              >{{ race.date | format_date }}</span
-            >
+            <div class="flex flex-col items-end gap-1">
+              <span class="font-body text-xs text-silver-400"
+                >{{ race.date | format_date }}</span
+              >
+              {% if race.time_utc %}
+              <span
+                class="race-local-time font-body text-xs text-silver-400"
+                data-date="{{ race.date }}"
+                data-utc="{{ race.time_utc }}"
+                >{{ race.time_utc | replace('Z', '') }} UTC</span
+              >
+              {% endif %}
+            </div>
             <span
               class="px-2 py-1 font-body text-xs uppercase tracking-widest border border-silver-600 text-silver-400"
               >Upcoming</span
@@ -142,4 +190,43 @@
 </section>
 {% endblock %} {% block scripts %}
 <script src="{{ url_for('static', filename='js/calendar.js') }}"></script>
+<script>
+  let showLocalTime = false;
+
+  const localFormatter = new Intl.DateTimeFormat(undefined, {
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZoneName: "short",
+  });
+
+  const raceTimeElements = document.querySelectorAll(".race-local-time");
+  raceTimeElements.forEach((el) => {
+    const utcRaw = el.getAttribute("data-utc") || "";
+    const trackText = utcRaw.replace(/Z$/, "") + " UTC";
+    el.setAttribute("data-track", trackText);
+    el.textContent = trackText;
+
+    try {
+      const date = el.getAttribute("data-date");
+      const isoString = date + "T" + utcRaw.replace(/Z$/, "") + "Z";
+      const dateObj = new Date(isoString);
+      el.setAttribute("data-local", localFormatter.format(dateObj));
+    } catch (e) {
+      el.setAttribute("data-local", trackText);
+    }
+  });
+
+  const toggleBtn = document.getElementById("time-toggle");
+  if (toggleBtn) {
+    toggleBtn.addEventListener("click", () => {
+      showLocalTime = !showLocalTime;
+      raceTimeElements.forEach((el) => {
+        el.textContent = showLocalTime
+          ? el.getAttribute("data-local")
+          : el.getAttribute("data-track");
+      });
+      toggleBtn.textContent = showLocalTime ? "Track Time" : "My Time";
+    });
+  }
+</script>
 {% endblock %}
