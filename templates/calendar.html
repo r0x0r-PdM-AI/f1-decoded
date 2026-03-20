@@ -7,12 +7,20 @@
       <p class="font-body text-sm uppercase tracking-widest text-silver-400">
         2026 Season — 24 Rounds
       </p>
-      <button
-        id="time-toggle"
-        class="border border-silver-600 px-3 py-1 font-body text-xs uppercase tracking-widest text-silver-400 transition-colors hover:border-accent-amber hover:text-accent-amber"
-      >
-        My Time
-      </button>
+      <div class="inline-flex border border-silver-600">
+        <button
+          id="toggle-utc"
+          class="font-body text-xs uppercase tracking-widest px-3 py-1 transition-colors cursor-pointer border border-transparent"
+        >
+          Track Time
+        </button>
+        <button
+          id="toggle-local"
+          class="font-body text-xs uppercase tracking-widest px-3 py-1 transition-colors cursor-pointer border border-transparent"
+        >
+          My Time
+        </button>
+      </div>
     </div>
   </div>
 </section>
@@ -50,7 +58,9 @@
                 class="race-local-time font-body text-xs text-silver-400"
                 data-date="{{ race.date }}"
                 data-utc="{{ race.time_utc }}"
-                >{{ race.time_utc | replace('Z', '') }} UTC</span
+                data-track="{{ race.time_local or '' }}"
+                >{{ race.time_local or race.time_utc | replace('Z', '') }}
+                UTC</span
               >
               {% endif %}
             </div>
@@ -91,6 +101,7 @@
                 class="race-local-time font-body text-xs text-silver-400"
                 data-date="{{ race.date }}"
                 data-utc="{{ race.time_utc }}"
+                data-track="{{ race.time_local or '' }}"
                 >{{ race.time_utc | replace('Z', '') }} UTC</span
               >
               {% endif %}
@@ -132,6 +143,7 @@
                 class="race-local-time font-body text-xs text-silver-600"
                 data-date="{{ race.date }}"
                 data-utc="{{ race.time_utc }}"
+                data-track="{{ race.time_local or '' }}"
                 >{{ race.time_utc | replace('Z', '') }} UTC</span
               >
               {% endif %}
@@ -173,6 +185,7 @@
                 class="race-local-time font-body text-xs text-silver-400"
                 data-date="{{ race.date }}"
                 data-utc="{{ race.time_utc }}"
+                data-track="{{ race.time_local or '' }}"
                 >{{ race.time_utc | replace('Z', '') }} UTC</span
               >
               {% endif %}
@@ -191,42 +204,94 @@
 {% endblock %} {% block scripts %}
 <script src="{{ url_for('static', filename='js/calendar.js') }}"></script>
 <script>
-  let showLocalTime = false;
+  let showLocalTime = true;
 
   const localFormatter = new Intl.DateTimeFormat(undefined, {
     hour: "2-digit",
     minute: "2-digit",
-    timeZoneName: "short",
+    timeZoneName: "shortOffset",
   });
 
   const raceTimeElements = document.querySelectorAll(".race-local-time");
   raceTimeElements.forEach((el) => {
     const utcRaw = el.getAttribute("data-utc") || "";
-    const trackText = utcRaw.replace(/Z$/, "") + " UTC";
-    el.setAttribute("data-track", trackText);
-    el.textContent = trackText;
+    const trackTz = el.getAttribute("data-track");
+    const date = el.getAttribute("data-date");
+    const isoString = date + "T" + utcRaw.replace(/Z$/, "") + "Z";
 
     try {
-      const date = el.getAttribute("data-date");
-      const isoString = date + "T" + utcRaw.replace(/Z$/, "") + "Z";
       const dateObj = new Date(isoString);
-      el.setAttribute("data-local", localFormatter.format(dateObj));
+
+      const localFormatted = localFormatter.format(dateObj);
+      el.setAttribute("data-local", localFormatted);
+
+      if (trackTz) {
+        const trackFormatter = new Intl.DateTimeFormat(undefined, {
+          hour: "2-digit",
+          minute: "2-digit",
+          timeZoneName: "shortOffset",
+          timeZone: trackTz,
+        });
+        el.setAttribute("data-track-fmt", trackFormatter.format(dateObj));
+      } else {
+        el.setAttribute("data-track-fmt", utcRaw.replace(/Z$/, "") + " UTC");
+      }
     } catch (e) {
-      el.setAttribute("data-local", trackText);
+      el.setAttribute("data-local", utcRaw.replace(/Z$/, "") + " UTC");
+      el.setAttribute("data-track-fmt", utcRaw.replace(/Z$/, "") + " UTC");
     }
   });
 
-  const toggleBtn = document.getElementById("time-toggle");
-  if (toggleBtn) {
-    toggleBtn.addEventListener("click", () => {
-      showLocalTime = !showLocalTime;
-      raceTimeElements.forEach((el) => {
-        el.textContent = showLocalTime
-          ? el.getAttribute("data-local")
-          : el.getAttribute("data-track");
-      });
-      toggleBtn.textContent = showLocalTime ? "Track Time" : "My Time";
+  const utcBtn = document.getElementById("toggle-utc");
+  const localBtn = document.getElementById("toggle-local");
+
+  const activeClasses = [
+    "bg-accent-amber",
+    "text-carbon-950",
+    "border-accent-amber",
+  ];
+  const inactiveClasses = [
+    "text-silver-400",
+    "hover:text-silver-100",
+    "bg-transparent",
+  ];
+
+  function applyToggleState(showLocal) {
+    raceTimeElements.forEach((el) => {
+      el.textContent = showLocal
+        ? el.getAttribute("data-local")
+        : el.getAttribute("data-track-fmt");
+    });
+
+    if (!utcBtn || !localBtn) {
+      return;
+    }
+
+    if (showLocal) {
+      localBtn.classList.add(...activeClasses);
+      localBtn.classList.remove(...inactiveClasses);
+      utcBtn.classList.add(...inactiveClasses);
+      utcBtn.classList.remove(...activeClasses);
+    } else {
+      utcBtn.classList.add(...activeClasses);
+      utcBtn.classList.remove(...inactiveClasses);
+      localBtn.classList.add(...inactiveClasses);
+      localBtn.classList.remove(...activeClasses);
+    }
+  }
+
+  if (utcBtn && localBtn) {
+    utcBtn.addEventListener("click", () => {
+      showLocalTime = false;
+      applyToggleState(showLocalTime);
+    });
+
+    localBtn.addEventListener("click", () => {
+      showLocalTime = true;
+      applyToggleState(showLocalTime);
     });
   }
+
+  applyToggleState(true);
 </script>
 {% endblock %}

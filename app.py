@@ -1,5 +1,7 @@
 from flask import Flask, render_template, abort
 from datetime import date
+from datetime import datetime
+from zoneinfo import ZoneInfo
 from db import (
     get_driver_standings,
     get_constructor_standings,
@@ -35,6 +37,37 @@ NEWS = [
         "category": "Championship",
     },
 ]
+
+CIRCUIT_TIMEZONES = {
+    "Melbourne": "Australia/Melbourne",
+    "Jeddah": "Asia/Riyadh",
+    "Shanghai": "Asia/Shanghai",
+    "Suzuka": "Asia/Tokyo",
+    "Bahrain": "Asia/Bahrain",
+    "Jeddah": "Asia/Riyadh",
+    "Miami": "America/New_York",
+    "Imola": "Europe/Rome",
+    "Monaco": "Europe/Monaco",
+    "Montreal": "America/Toronto",
+    "Barcelona": "Europe/Madrid",
+    "Spielberg": "Europe/Vienna",
+    "Silverstone": "Europe/London",
+    "Budapest": "Europe/Budapest",
+    "Spa-Francorchamps": "Europe/Brussels",
+    "Zandvoort": "Europe/Amsterdam",
+    "Monza": "Europe/Rome",
+    "Baku": "Asia/Baku",
+    "Singapore": "Asia/Singapore",
+    "Austin": "America/Chicago",
+    "Mexico City": "America/Mexico_City",
+    "São Paulo": "America/Sao_Paulo",
+    "Las Vegas": "America/Los_Angeles",
+    "Lusail": "Asia/Qatar",
+    "Abu Dhabi": "Asia/Dubai",
+    "Portimão": "Europe/Lisbon",
+    "Sakhir": "Asia/Bahrain",
+    "Yas Island": "Asia/Dubai",
+}
 
 
 @app.template_filter('format_date')
@@ -117,6 +150,19 @@ def calendar():
         else:
             race_copy["status"] = "upcoming"
         races_with_status.append(race_copy)
+
+    for race in races_with_status:
+        tz_string = CIRCUIT_TIMEZONES.get(race["locality"])
+        if tz_string and race["time_utc"] is not None:
+            time_utc_clean = race["time_utc"].rstrip("Z")
+            utc_dt = datetime.strptime(
+                f"{race['date']} {time_utc_clean}",
+                "%Y-%m-%d %H:%M:%S",
+            ).replace(tzinfo=ZoneInfo("UTC"))
+            local_dt = utc_dt.astimezone(ZoneInfo(tz_string))
+            race["time_local"] = tz_string
+        else:
+            race["time_local"] = None
 
     return render_template("calendar.html", races=races_with_status)
 
