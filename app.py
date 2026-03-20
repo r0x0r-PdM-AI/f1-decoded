@@ -4,10 +4,12 @@ from db import (
     get_driver_standings,
     get_constructor_standings,
     get_schedule,
+    get_last_race_results,
     get_all_drivers,
     get_all_teams,
     get_driver_by_slug,
     get_team_by_slug,
+    get_driver_race_results,
 )
 from fetcher.scheduler import init_scheduler
 
@@ -54,6 +56,7 @@ def index():
     constructor_standings = get_constructor_standings()
     top3_drivers = driver_standings[:3]
     top3_teams = constructor_standings[:3]
+    last_race = get_last_race_results()
 
     schedule = get_schedule()
     today = date.today().isoformat()
@@ -63,6 +66,7 @@ def index():
         top3_drivers=top3_drivers,
         top3_teams=top3_teams,
         next_race=next_race,
+        last_race=last_race,
         news=NEWS,
     )
 
@@ -131,7 +135,8 @@ def driver_detail(driver_id):
     if driver is None:
         abort(404)
 
-    return render_template("driver_detail.html", driver=driver, section="drivers")
+    race_results = get_driver_race_results(driver_id)
+    return render_template("driver_detail.html", driver=driver, race_results=race_results, section="drivers")
 
 
 @app.route("/teams/<team_id>")
