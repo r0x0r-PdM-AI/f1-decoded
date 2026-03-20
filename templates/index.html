@@ -25,6 +25,68 @@
   </div>
 </section>
 
+{% if last_race %}
+<section class="w-full bg-carbon-950 py-20">
+  <div class="mx-auto w-full max-w-7xl px-6 lg:px-8">
+    <div class="mb-8 flex items-baseline gap-3">
+      <h2 class="font-display text-3xl uppercase text-accent-white lg:text-4xl">
+        {{ last_race.race_name }}
+      </h2>
+      <p class="font-body text-xs uppercase tracking-widest text-silver-400">
+        Round {{ last_race.round }}
+      </p>
+    </div>
+
+    <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      {% for result in last_race.podium %}
+      <article
+        class="border border-silver-600 bg-carbon-900 p-5"
+        style="border-left: 4px solid {{ result.team_color }};"
+      >
+        <div class="flex items-start justify-between gap-4">
+          <div>
+            <p class="font-display text-4xl uppercase text-accent-amber">
+              P{{ result.position }}
+            </p>
+            <p class="mt-2 font-display text-xl uppercase text-silver-100">
+              {{ result.driver_name }}
+            </p>
+            <p class="mt-1 font-body text-xs text-silver-400">
+              {{ result.team_name }}
+            </p>
+          </div>
+          <p
+            class="text-right font-body text-xs uppercase tracking-widest text-silver-400"
+          >
+            {{ result.points }} pts
+          </p>
+        </div>
+      </article>
+      {% endfor %} {% if last_race.fastest_lap %}
+      <article class="border border-silver-600 bg-carbon-900 p-4">
+        <p
+          class="font-body text-xs uppercase tracking-widest text-accent-amber"
+        >
+          ⚡ Fastest Lap
+        </p>
+        <p class="mt-2 font-display text-lg uppercase text-silver-100">
+          {{ last_race.fastest_lap.driver_name }}
+        </p>
+        <p class="mt-1 font-body text-xs text-silver-400">
+          {{ last_race.fastest_lap.team_name }}
+        </p>
+        {% if last_race.fastest_lap.lap_time %}
+        <p class="mt-2 font-body text-sm text-silver-400">
+          {{ last_race.fastest_lap.lap_time }}
+        </p>
+        {% endif %}
+      </article>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
 <section class="w-full bg-carbon-900 py-20">
   <div class="mx-auto w-full max-w-7xl px-6 lg:px-8">
     <div class="grid grid-cols-2 gap-8">

@@ -288,6 +288,87 @@ def get_team_by_slug(slug, season=2026):
         conn.close()
 
 
+def get_last_race_results():
+    conn = get_connection()
+    try:
+        latest_race = conn.execute(
+            """
+            SELECT r.id as race_id,
+                   r.season,
+                   r.round,
+                   r.fastest_lap_driver_id,
+                   s.race_name
+            FROM races r
+            LEFT JOIN schedule s ON s.season = r.season
+              AND s.round = r.round
+            WHERE r.season = ?
+            ORDER BY r.round DESC
+            LIMIT 1
+            """,
+            (2026,),
+        ).fetchone()
+
+        if latest_race is None:
+            return None
+
+        podium_rows = conn.execute(
+            """
+            SELECT rr.position,
+                   d.name as driver_name,
+                   t.name as team_name,
+                   t.color as team_color,
+                   rr.points,
+                   rr.finish_time
+            FROM race_results rr
+            JOIN drivers d ON rr.driver_id = d.id
+            JOIN teams t ON rr.team_id = t.id
+            WHERE rr.race_id = ?
+              AND rr.position IN (1, 2, 3)
+            ORDER BY rr.position ASC
+            """,
+            (latest_race["race_id"],),
+        ).fetchall()
+
+        fastest_lap = None
+        if latest_race["fastest_lap_driver_id"] is not None:
+            fastest_lap_row = conn.execute(
+                """
+                SELECT d.name as driver_name,
+                       t.name as team_name,
+                       t.color as team_color,
+                       rr.fastest_lap as lap_time
+                FROM drivers d
+                JOIN race_results rr ON rr.driver_id = d.id
+                  AND rr.race_id = ?
+                JOIN driver_team_seasons dts ON d.id = dts.driver_id
+                  AND dts.season = ?
+                  AND dts.round_from <= ?
+                  AND (dts.round_to IS NULL OR dts.round_to >= ?)
+                JOIN teams t ON dts.team_id = t.id
+                WHERE d.id = ?
+                LIMIT 1
+                """,
+                (
+                    latest_race["race_id"],
+                    latest_race["season"],
+                    latest_race["round"],
+                    latest_race["round"],
+                    latest_race["fastest_lap_driver_id"],
+                ),
+            ).fetchone()
+            fastest_lap = dict(fastest_lap_row) if fastest_lap_row else None
+
+        return {
+            "race_name": latest_race["race_name"],
+            "round": latest_race["round"],
+            "season": latest_race["season"],
+            "podium": [dict(row) for row in podium_rows],
+            "fastest_lap": fastest_lap,
+        }
+    finally:
+        conn.close()
+
+
 if __name__ == "__main__":
     create_tables()
     print("Tables created successfully.")
