@@ -407,6 +407,46 @@ def get_driver_race_results(slug, season=2026):
         conn.close()
 
 
+def get_team_race_results(slug, season=2026):
+    conn = get_connection()
+    try:
+        team_row = conn.execute(
+            """
+            SELECT id FROM teams WHERE slug = ?
+            """,
+            (slug,),
+        ).fetchone()
+
+        if team_row is None:
+            return []
+
+        team_id = team_row["id"]
+
+        rows = conn.execute(
+            """
+            SELECT r.round,
+                   s.race_name,
+                   d.name as driver_name,
+                   rr.grid,
+                   rr.position_display,
+                   rr.points
+            FROM race_results rr
+            JOIN races r ON rr.race_id = r.id
+            JOIN schedule s ON s.season = r.season
+              AND s.round = r.round
+            JOIN drivers d ON rr.driver_id = d.id
+            WHERE rr.team_id = ?
+              AND r.season = ?
+            ORDER BY r.round ASC, d.last_name ASC
+            """,
+            (team_id, season),
+        ).fetchall()
+
+        return [dict(row) for row in rows]
+    finally:
+        conn.close()
+
+
 if __name__ == "__main__":
     create_tables()
     print("Tables created successfully.")

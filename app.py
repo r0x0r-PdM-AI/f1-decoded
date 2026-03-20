@@ -10,6 +10,7 @@ from db import (
     get_driver_by_slug,
     get_team_by_slug,
     get_driver_race_results,
+    get_team_race_results,
 )
 from fetcher.scheduler import init_scheduler
 
@@ -145,7 +146,8 @@ def team_detail(team_id):
     if team is None:
         abort(404)
 
-    return render_template("team_detail.html", team=team, drivers=team["drivers"], section="teams")
+    race_results = get_team_race_results(team_id)
+    return render_template("team_detail.html", team=team, drivers=team["drivers"], race_results=race_results, section="teams")
 
 
 if __name__ == "__main__":
