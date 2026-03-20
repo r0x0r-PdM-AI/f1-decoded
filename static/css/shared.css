@@ -1,0 +1,23 @@
+#nav-links.nav-open {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  padding: 1.5rem 1.5rem;
+  width: 100%;
+  position: absolute;
+  top: 100%;
+  left: 0;
+  background-color: #1a1a1a;
+  z-index: 50;
+}
+
+#main-nav {
+  transition:
+    opacity 0.3s ease,
+    backdrop-filter 0.3s ease;
+}
+
+#main-nav.scrolled {
+  background-color: rgba(26, 26, 26, 0.8);
+  backdrop-filter: blur(8px);
+}

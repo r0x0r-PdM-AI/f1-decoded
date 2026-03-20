@@ -131,7 +131,7 @@ def driver_detail(driver_id):
     if driver is None:
         abort(404)
 
-    return render_template("driver_detail.html", driver=driver)
+    return render_template("driver_detail.html", driver=driver, section="drivers")
 
 
 @app.route("/teams/<team_id>")
@@ -140,7 +140,7 @@ def team_detail(team_id):
     if team is None:
         abort(404)
 
-    return render_template("team_detail.html", team=team, drivers=team["drivers"])
+    return render_template("team_detail.html", team=team, drivers=team["drivers"], section="teams")
 
 
 if __name__ == "__main__":

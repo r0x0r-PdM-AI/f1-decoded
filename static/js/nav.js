@@ -45,3 +45,10 @@ if (navToggle && navLinks) {
     }
   });
 }
+
+const mainNav = document.getElementById('main-nav');
+if (mainNav) {
+  window.addEventListener('scroll', () => {
+    mainNav.classList.toggle('scrolled', window.scrollY > 10);
+  });
+}
