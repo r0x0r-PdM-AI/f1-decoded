@@ -10,3 +10,5 @@ data/*
 .env
 
 f1.db
+
+__pycache__/
