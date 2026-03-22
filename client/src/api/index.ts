@@ -1,0 +1,189 @@
+const BASE_URL = 'http://127.0.0.1:5000/api'
+
+// TypeScript Interfaces
+export interface Driver {
+  slug: string
+  name: string
+  first_name: string
+  last_name: string
+  code: string
+  team_name: string
+  team_slug: string
+  color: string
+  nationality: string
+  number: number
+  position: number | null
+  points: number
+  wins: number
+}
+
+export interface TeamDriver {
+  slug: string
+  name: string
+  first_name: string
+  last_name: string
+  code: string
+  nationality: string
+  number: number
+}
+
+export interface DriverRaceResult {
+  round: number
+  race_name: string
+  grid: number
+  points: number
+  position_display: string
+}
+
+export interface TeamRaceResult {
+  round: number
+  race_name: string
+  driver_name: string
+  grid: number
+  points: number
+  position_display: string
+}
+
+
+export interface Team {
+  id: number
+  slug: string
+  name: string
+  color: string
+  nationality: string
+  car_name: string
+  principal: string
+  standing_position: number | null
+  points: number
+  wins: number
+  drivers: TeamDriver[]
+}
+
+export interface Race {
+  round: number
+  name: string
+  circuit: string
+  locality: string
+  country: string
+  date: string
+  time_utc: string | null
+  timezone: string | null
+  status: string
+}
+
+export interface NewsItem {
+  headline: string
+  category: string
+}
+
+export interface PodiumEntry {
+  driver_name: string
+  finish_time: string
+  points: number
+  position: number
+  team_color: string
+  team_name: string
+}
+
+export interface FastestLap {
+  driver_name: string
+  lap_time: string
+  team_color: string
+  team_name: string
+}
+
+export interface LastRace {
+  race_name: string
+  round: number
+  season: number
+  podium: PodiumEntry[]
+  fastest_lap: FastestLap
+}
+
+export interface DashboardResponse {
+  top3_drivers: Driver[]
+  top3_teams: Team[]
+  next_race: Race | null
+  last_race: LastRace | null
+  news: NewsItem[]
+}
+
+
+export interface StandingsResponse {
+  driver_standings: Driver[]
+  constructor_standings: Team[]
+}
+
+export interface CalendarResponse {
+  races: Race[]
+}
+
+export interface DriverDetailResponse {
+  driver: Driver
+  race_results: DriverRaceResult[]
+}
+
+export interface TeamDetailResponse {
+  team: Team
+  drivers: TeamDriver[]
+  race_results: TeamRaceResult[]
+}
+
+// API Client Functions
+export async function fetchDashboard(): Promise<DashboardResponse> {
+  const response = await fetch(`${BASE_URL}/dashboard`)
+  if (!response.ok) {
+    throw new Error(`Failed to fetch dashboard: ${response.statusText}`)
+  }
+  return response.json()
+}
+
+export async function fetchDrivers(): Promise<Driver[]> {
+  const response = await fetch(`${BASE_URL}/drivers`)
+  if (!response.ok) {
+    throw new Error(`Failed to fetch drivers: ${response.statusText}`)
+  }
+  const data = await response.json()
+  return data.drivers
+}
+
+export async function fetchTeams(): Promise<Team[]> {
+  const response = await fetch(`${BASE_URL}/teams`)
+  if (!response.ok) {
+    throw new Error(`Failed to fetch teams: ${response.statusText}`)
+  }
+  const data = await response.json()
+  return data.teams
+}
+
+export async function fetchStandings(): Promise<StandingsResponse> {
+  const response = await fetch(`${BASE_URL}/standings`)
+  if (!response.ok) {
+    throw new Error(`Failed to fetch standings: ${response.statusText}`)
+  }
+  return response.json()
+}
+
+export async function fetchCalendar(): Promise<CalendarResponse> {
+  const response = await fetch(`${BASE_URL}/calendar`)
+  if (!response.ok) {
+    throw new Error(`Failed to fetch calendar: ${response.statusText}`)
+  }
+  return response.json()
+}
+
+export async function fetchDriver(driverId: string): Promise<DriverDetailResponse> {
+  const response = await fetch(`${BASE_URL}/drivers/${driverId}`)
+  if (!response.ok) {
+    throw new Error(`Failed to fetch driver: ${response.statusText}`)
+  }
+  return response.json()
+}
+
+export async function fetchTeam(teamId: string): Promise<TeamDetailResponse> {
+  const response = await fetch(`${BASE_URL}/teams/${teamId}`)
+  if (!response.ok) {
+    throw new Error(`Failed to fetch team: ${response.statusText}`)
+  }
+  return response.json()
+}
