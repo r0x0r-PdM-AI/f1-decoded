@@ -1,1 +1,32 @@
 @import "tailwindcss";
+
+@theme {
+  --color-carbon-950: #0a0a0a;
+  --color-carbon-900: #111111;
+  --color-carbon-800: #1a1a1a;
+  --color-carbon-700: #242424;
+  --color-carbon-600: #2e2e2e;
+
+  --color-silver-100: #f5f5f5;
+  --color-silver-200: #e5e5e5;
+  --color-silver-400: #a1a1aa;
+  --color-silver-600: #52525b;
+
+  --color-accent-white: #ffffff;
+  --color-accent-amber: #f97316;
+
+  --color-team-red-bull: #3671c6;
+  --color-team-ferrari: #e8002d;
+  --color-team-mercedes: #27f4d2;
+  --color-team-mclaren: #ff8000;
+  --color-team-aston-martin: #229971;
+  --color-team-alpine: #ff87bc;
+  --color-team-williams: #64c4ff;
+  --color-team-racing-bulls: #f5f5f5;
+  --color-team-haas: #b6babd;
+  --color-team-audi: #8c8c8c;
+  --color-team-cadillac: #2a2a3e;
+
+  --font-display: "Barlow Condensed", sans-serif;
+  --font-body: "Inter", sans-serif;
+}
