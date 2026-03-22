@@ -4,13 +4,18 @@ import type { DashboardResponse } from '../api/index'
 
 export default function Dashboard() {
   const [data, setData] = useState<DashboardResponse | null>(null)
+  const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    fetchDashboard().then(setData)
+    fetchDashboard().then(setData).finally(() => setLoading(false))
   }, [])
 
-  if (data === null) {
+  if (loading) {
     return <div className="font-body text-silver-100">Loading dashboard...</div>
+  }
+
+  if (data === null) {
+    return <div className="font-body text-silver-100">Failed to load dashboard.</div>
   }
 
   return (
