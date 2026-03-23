@@ -11,4 +11,5 @@ data/*
 
 f1.db
 
+__pycache__
 __pycache__/
