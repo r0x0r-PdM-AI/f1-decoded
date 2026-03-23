@@ -26,7 +26,7 @@ export default function Standings() {
   }
 
   return (
-    <main className="bg-carbon-950 p-6 font-body text-silver-100 md:p-8">
+    <div className="bg-carbon-950 p-6 font-body text-silver-100 md:p-8">
       <h1 className="mb-6 font-display text-4xl text-accent-amber">Standings</h1>
 
       <div className="mb-6 flex gap-6 border-b border-carbon-700">
@@ -111,6 +111,6 @@ export default function Standings() {
           </table>
         </div>
       )}
-    </main>
+    </div>
   )
 }

@@ -6,20 +6,23 @@ import Standings from './pages/Standings'
 import Calendar from './pages/Calendar'
 import DriverDetail from './pages/DriverDetail'
 import TeamDetail from './pages/TeamDetail'
+import Layout from './components/Layout'
 
 
 function App() {
   return (
     <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<Dashboard />} />
-        <Route path="/drivers" element={<Drivers />} />
-        <Route path="/drivers/:driverId" element={<DriverDetail />} />
-        <Route path="/teams" element={<Teams />} />
-        <Route path="/teams/:teamId" element={<TeamDetail />} />
-        <Route path="/standings" element={<Standings />} />
-        <Route path="/calendar" element={<Calendar />} />
-      </Routes>
+      <Layout>
+        <Routes>
+          <Route path="/" element={<Dashboard />} />
+          <Route path="/drivers" element={<Drivers />} />
+          <Route path="/drivers/:driverId" element={<DriverDetail />} />
+          <Route path="/teams" element={<Teams />} />
+          <Route path="/teams/:teamId" element={<TeamDetail />} />
+          <Route path="/standings" element={<Standings />} />
+          <Route path="/calendar" element={<Calendar />} />
+        </Routes>
+      </Layout>
     </BrowserRouter>
   )
 }

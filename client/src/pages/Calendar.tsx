@@ -1,8 +1,6 @@
 import { useEffect, useState } from 'react'
 import { fetchCalendar } from '../api/index'
-import type { CalendarResponse, Race } from '../api/index'
-
-type Status = Race['status']
+import type { CalendarResponse } from '../api/index'
 
 const statusTextClass: Record<string, string> = {
   past: 'text-silver-600',
@@ -39,7 +37,7 @@ export default function Calendar() {
   }
 
   return (
-    <main className="bg-carbon-950 p-6 font-body text-silver-100 md:p-8">
+    <div className="bg-carbon-950 p-6 font-body text-silver-100 md:p-8">
       <h1 className="mb-6 font-display text-4xl text-accent-amber">Calendar</h1>
 
       <div className="overflow-x-auto rounded-xl">
@@ -96,6 +94,6 @@ export default function Calendar() {
           </tbody>
         </table>
       </div>
-    </main>
+    </div>
   )
 }
