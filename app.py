@@ -16,30 +16,12 @@ from db import (
     get_driver_race_results,
     get_team_race_results,
 )
+from fetcher.news import NEWS, fetch_news
 from fetcher.scheduler import init_scheduler
 
 
 app = Flask(__name__)
 CORS(app)
-
-NEWS = [
-    {
-        "headline": "Norris Takes Dominant Win At Season Opener In Melbourne",
-        "category": "Race Report",
-    },
-    {
-        "headline": "Red Bull Reveals Aggressive Floor Update Ahead Of Jeddah",
-        "category": "Technical",
-    },
-    {
-        "headline": "Hamilton Speaks On His First Race In Ferrari Red",
-        "category": "Driver News",
-    },
-    {
-        "headline": "Early Standings Signal Three-Way Title Fight In 2026",
-        "category": "Championship",
-    },
-]
 
 CIRCUIT_TIMEZONES = {
     "Melbourne": "Australia/Melbourne",
@@ -74,6 +56,7 @@ CIRCUIT_TIMEZONES = {
 if os.environ.get("WERKZEUG_RUN_MAIN") in ("1", "true") or not app.debug:
     scheduler = init_scheduler()
     
+fetch_news()
 
 
 @app.route("/api/dashboard")
@@ -95,6 +78,9 @@ def api_dashboard():
         news=NEWS,
     )
 
+@app.route("/api/news")
+def api_news():
+    return jsonify(news=NEWS)
 
 @app.route("/api/drivers")
 def drivers_list():
