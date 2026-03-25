@@ -27,7 +27,7 @@ export default function Nav() {
 				<div className="flex items-center justify-between py-4">
 					<Link
 						to="/"
-						className="font-display text-2xl uppercase tracking-wide text-accent-white"
+						className="font-display text-3xl uppercase tracking-wide text-accent-white"
 					>
 						F1 Decoded
 					</Link>

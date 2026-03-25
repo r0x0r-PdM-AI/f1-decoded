@@ -16,18 +16,19 @@
 
 ## Stage Progress
 
-| Stage | Theme                           | Status      | Notes                                               |
-| ----- | ------------------------------- | ----------- | --------------------------------------------------- |
-| 1     | Visual Shell                    | ✅ Complete |                                                     |
-| 2     | Hardcoded Content               | ✅ Complete |                                                     |
-| 3     | JavaScript Interactivity        | ✅ Complete |                                                     |
-| 4     | Flask Templating                | ✅ Complete |                                                     |
-| 5     | Real Data Layer                 | ✅ Complete |                                                     |
-| 6     | Database Integration            | ✅ Complete |                                                     |
-| 7     | Polish + Content Pass           | ✅ Complete |                                                     |
-| 8     | React Frontend                  | ✅ Complete |                                                     |
-| 9     | Deployment                      | To Do       |                                                     |
-| 10    | User Accounts + Personalization | Backlog     | Deferred — public-only site for now. Revisit as v2. |
+| Stage | Theme                            | Status      | Notes                                                     |
+| ----- | -------------------------------- | ----------- | --------------------------------------------------------- |
+| 1     | Visual Shell                     | ✅ Complete |                                                           |
+| 2     | Hardcoded Content                | ✅ Complete |                                                           |
+| 3     | JavaScript Interactivity         | ✅ Complete |                                                           |
+| 4     | Flask Templating                 | ✅ Complete |                                                           |
+| 5     | Real Data Layer                  | ✅ Complete |                                                           |
+| 6     | Database Integration             | ✅ Complete |                                                           |
+| 7     | Polish + Content Pass            | ✅ Complete |                                                           |
+| 8     | React Frontend                   | ✅ Complete |                                                           |
+| 9     | React UI Polish + Content Wiring | ✅ Complete | UI fidelity restore, Ticker, news wiring, date formatting |
+| 10    | Deployment                       | To Do       |                                                           |
+| 11    | User Accounts + Personalization  | Backlog     | Deferred — public-only site for now. Revisit as v2.       |
 
 ---
 
@@ -598,18 +599,20 @@ Browser ← UI update (no page reload)
 
 All routes converted from `render_template()` to `jsonify()`. Prefixed with `/api/`.
 
-| Route                      | Function        | Returns                                                          |
-| -------------------------- | --------------- | ---------------------------------------------------------------- |
-| `/api/dashboard`           | `api_dashboard` | `top3_drivers`, `top3_teams`, `next_race`, `last_race`, `news`   |
-| `/api/drivers`             | `drivers_list`  | `{ drivers: Driver[] }`                                          |
-| `/api/teams`               | `teams_list`    | `{ teams: Team[] }`                                              |
-| `/api/standings`           | `standings`     | `{ driver_standings, constructor_standings }`                    |
-| `/api/calendar`            | `calendar`      | `{ races: Race[] }` — each race includes `status` and `timezone` |
-| `/api/drivers/<driver_id>` | `driver_detail` | `{ driver, race_results }`                                       |
-| `/api/teams/<team_id>`     | `team_detail`   | `{ team, drivers, race_results }`                                |
-| `/api/refresh`             | `refresh`       | Triggers manual Jolpica fetch                                    |
+| Route                      | Function        | Returns                                                               |
+| -------------------------- | --------------- | --------------------------------------------------------------------- |
+| `/api/dashboard`           | `api_dashboard` | `top3_drivers`, `top3_teams`, `next_race`, `last_race`, `news`        |
+| `/api/drivers`             | `drivers_list`  | `{ drivers: Driver[] }`                                               |
+| `/api/teams`               | `teams_list`    | `{ teams: Team[] }`                                                   |
+| `/api/standings`           | `standings`     | `{ driver_standings, constructor_standings }`                         |
+| `/api/calendar`            | `calendar`      | `{ races: Race[] }` — each race includes `status` and `timezone`      |
+| `/api/news`                | `api_news`      | `{ news: NewsItem[] }` — live RSS feed, top 4 most recent             |
+| `/api/ticker`              | `api_ticker`    | `{ items: { text: string }[] }` — last race, breaking news, next race |
+| `/api/drivers/<driver_id>` | `driver_detail` | `{ driver, race_results }`                                            |
+| `/api/teams/<team_id>`     | `team_detail`   | `{ team, drivers, race_results }`                                     |
+| `/api/refresh`             | `refresh`       | Triggers manual Jolpica fetch                                         |
 
-**CORS:** `flask-cors` added. `CORS(app)` enabled for all origins in development. Will be tightened in Stage 9 for production.
+**CORS:** `flask-cors` added. `CORS(app)` enabled for all origins in development. Will be tightened in Stage 10 for production.
 
 **`section` parameter removed:** Previously passed to Jinja2 for nav highlighting. React derives active nav state from `useLocation()` — Flask has no involvement.
 
@@ -631,10 +634,14 @@ client/
     ├── index.css             ← Tailwind v4 @import + @theme token definitions
     ├── api/
     │   └── index.ts          ← All fetch functions + TypeScript interfaces
+    ├── utils/
+    │   └── formatDate.ts     ← Shared date formatting utility
     ├── components/
     │   ├── Nav.tsx           ← Sticky nav, active state via useLocation, hamburger toggle
     │   ├── Footer.tsx        ← Site footer with nav links and attribution
-    │   └── Layout.tsx        ← Wraps all pages — Nav + main{children} + Footer
+    │   ├── Layout.tsx        ← Wraps all pages — Nav + Ticker + main{children} + Footer
+    │   ├── PageHeader.tsx    ← Reusable page title + subtitle component
+    │   └── Ticker.tsx        ← News ticker with RAF animation and drag-resume
     └── pages/
         ├── Dashboard.tsx
         ├── Drivers.tsx
@@ -655,9 +662,9 @@ Driver         — slug, name, first_name, last_name, code, team_name, team_slug
 TeamDriver     — slug, name, first_name, last_name, code, nationality, number
 Team           — id, slug, name, color, nationality, car_name, principal,
                  standing_position, points, wins, drivers: TeamDriver[]
-Race           — round, name, circuit, locality, country, date, time_utc,
+Race           — round, race_name, circuit_name, locality, country, date, time_utc,
                  timezone, status
-NewsItem       — headline, category
+NewsItem       — headline, category, link
 PodiumEntry    — driver_name, finish_time, points, position, team_color, team_name
 FastestLap     — driver_name, lap_time, team_color, team_name
 LastRace       — race_name, round, season, podium: PodiumEntry[], fastest_lap: FastestLap
@@ -740,7 +747,10 @@ export default function Layout({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-screen flex flex-col bg-carbon-950">
       <Nav />
-      <main className="flex-1">{children}</main>
+      <Ticker />
+      <main className="flex-1">
+        <div className="mx-auto max-w-7xl px-6 lg:px-8">{children}</div>
+      </main>
       <Footer />
     </div>
   );
@@ -768,6 +778,7 @@ Tailwind v4 handles custom tokens differently from v3. Tokens are defined in `in
   --color-silver-600: #52525b;
   --color-accent-white: #ffffff;
   --color-accent-amber: #f97316;
+  --color-accent-bronze: #cd7f32;
   --color-team-red-bull: #3671c6;
   --color-team-ferrari: #e8002d;
   --color-team-mercedes: #27f4d2;
@@ -818,7 +829,7 @@ Open `http://localhost:5173` in browser. React fetches from `http://127.0.0.1:50
 - TypeScript interfaces — typed contracts for API response shapes
 - `children` prop — React's equivalent of Jinja2 `{% block content %}`
 - Loading/error state pattern — three-guard structure on every page
-- Code splitting concept — understood; not yet implemented (Stage 9 concern)
+- Code splitting concept — understood; not yet implemented (Stage 10 concern)
 - SPA architecture — one HTML file, all routing in browser, server serves only JSON
 
 **Key decisions made during Stage 8:**
@@ -845,6 +856,115 @@ Open `http://localhost:5173` in browser. React fetches from `http://127.0.0.1:50
 
 ---
 
+## Stage 9 — React UI Polish + Content Wiring
+
+### Theme
+
+Restore full visual fidelity from the Jinja version in React, wire up real news content, and build the Ticker component. No new backend architecture — depth and polish pass before deployment.
+
+### Global Fixes
+
+- Consistent page title pattern: large white all-caps heading + silver subheading on all pages
+- Heading hierarchy: clear size separation between h1, h2, h3, and body text
+- Nav wordmark: increase size (~2pt above nav link size)
+
+### Page-by-Page Fixes
+
+| Page          | Fix                                                                                                                                                                                                                            |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Dashboard     | Restore full Hero (race name, round, city, country, circuit); add countdown timer; fix Last Race horizontal layout; fix Championship Snapshot points alignment + #1 left border; restore ⚡ on Fastest Lap; restructure Footer |
+| Drivers       | Fix grid to 2-column grouped by team ordered by constructor standings; fix card layout (number left, name+team+nationality center, photo placeholder right); add subheading                                                    |
+| Driver Detail | Restore banner (number + nationality); restore 4 info boxes (Points · Wins · Code · Nationality) + constructor bar; white larger driver name; revert "Position" → "Finish"; add podium highlight                               |
+| Teams         | Heading white + larger; add subheading; increase card name font; remove points from cards                                                                                                                                      |
+| Team Detail   | 4 info boxes (Points · Wins · Nationality · Principal) + 2 driver boxes spanning below; white driver numbers; podium highlight                                                                                                 |
+| Standings     | Heading white + larger; add subheading; column headers larger than data; Position column grey; #1 left border accent only; remove nationality from constructors table                                                          |
+| Calendar      | Near-complete rebuild: styled row layout, status badges, date + time formatting, GMT offset display, Track Time / My Time toggle, Next Race left border accent                                                                 |
+
+### Podium Highlight Pattern
+
+Applied on Finish column in Driver Detail and Team Detail race results tables.
+
+- 1st → `text-blue-400`
+- 2nd / 3rd → `text-accent-bronze` (`#cd7f32`)
+- 4th+ → no highlight
+
+### Ticker Component
+
+- File: `client/src/components/Ticker.tsx`
+- `requestAnimationFrame` animation loop — not CSS keyframes
+- Drag-to-reposition with stateful resume from drag position (not restart)
+- Wired into `Layout.tsx` — visible on all pages
+- Content sourced from `/api/ticker`
+
+### News Wiring
+
+- Library: `feedparser` (added to `requirements.txt`)
+- Sources: Autosport, Motorsport.com, The Race, RaceFans, BBC Sport F1 RSS feeds
+- Logic: merge feeds, sort by published date, return top 4 most recent
+- Storage: in-memory Python list (`NEWS`) owned by `fetcher/news.py`, refreshed on APScheduler interval
+- Endpoints: `/api/news` (dashboard news section), `/api/ticker` (ticker content)
+- News articles link to source — clickable in Dashboard news section, opens in new tab
+
+### Date Formatting
+
+- Shared utility: `client/src/utils/formatDate.ts`
+- Format: "8 Mar 2026" (no leading zero on day)
+- Applied on: Calendar, Driver Detail race results, Team Detail race results, Dashboard Hero
+
+### New Tech
+
+- `feedparser` — Python RSS feed parsing
+
+### Intentionally Excluded
+
+- No new backend architecture
+- No database schema changes
+- No deployment config (Stage 10)
+
+### Stage 9 — Completion Notes
+
+**What was built:**
+
+| Item                                                                  | Files                                               |
+| --------------------------------------------------------------------- | --------------------------------------------------- |
+| Live news via RSS aggregation                                         | `fetcher/news.py`, `app.py`, `fetcher/scheduler.py` |
+| `/api/news` and `/api/ticker` endpoints                               | `app.py`                                            |
+| `formatDate` utility                                                  | `client/src/utils/formatDate.ts`                    |
+| `PageHeader` component                                                | `client/src/components/PageHeader.tsx`              |
+| Ticker component with drag-resume                                     | `client/src/components/Ticker.tsx`                  |
+| Global layout container                                               | `client/src/components/Layout.tsx`                  |
+| Dashboard — hero, countdown, last race, snapshot, news                | `client/src/pages/Dashboard.tsx`                    |
+| Drivers — 2-col grid, 3-col card, photo placeholder                   | `client/src/pages/Drivers.tsx`                      |
+| Driver Detail — banner, info boxes, constructor bar, podium highlight | `client/src/pages/DriverDetail.tsx`                 |
+| Teams — card restructure                                              | `client/src/pages/Teams.tsx`                        |
+| Team Detail — info boxes, driver boxes, podium highlight              | `client/src/pages/TeamDetail.tsx`                   |
+| Standings — headers, position column, P1 accent                       | `client/src/pages/Standings.tsx`                    |
+| Calendar — full row rebuild, time toggle, status badges               | `client/src/pages/Calendar.tsx`                     |
+| Footer restructure                                                    | `client/src/components/Footer.tsx`                  |
+| Circuit timezones extracted                                           | `fetcher/circuit_timezones.py`                      |
+
+**Key decisions made during Stage 9:**
+
+- RSS aggregation via `feedparser` — per-source label as category, in-memory store, no DB
+- Ticker uses `requestAnimationFrame` not CSS `@keyframes` — enables drag-resume from position
+- `NEWS` list owned by `fetcher/news.py` — updated in place via `clear()` + `extend()` to avoid circular imports
+- `/api/ticker` assembles content server-side from existing in-memory data — zero additional API calls
+- Podium highlight: 1st → `text-blue-400`, 2nd/3rd → `text-accent-bronze` (`#cd7f32`)
+- Season year derived from `new Date().getFullYear()` in frontend — no hardcoded year
+- `CIRCUIT_TIMEZONES` extracted to `fetcher/circuit_timezones.py`
+- `BASE_URL` exported from `api/index.ts` — single source, imported by Ticker
+- SSL certificate fix applied globally to macOS Python installation — not needed on Linux/Render
+- Race interface field names corrected: `race_name` and `circuit_name` (not `name` and `circuit`)
+- `accent-bronze` token added to `index.css` for podium 2nd/3rd highlight
+
+**New tech introduced:**
+
+- `feedparser` — Python RSS feed parsing
+
+**React comfort at Stage 9 close:** 3 / 5
+
+---
+
 ## Visual Identity
 
 ### Design Direction
@@ -866,16 +986,17 @@ Open `http://localhost:5173` in browser. React fetches from `http://127.0.0.1:50
 
 #### Site UI Tokens
 
-| Token          | Hex       | Usage                                                   |
-| -------------- | --------- | ------------------------------------------------------- |
-| `carbon.950`   | `#0a0a0a` | Page background                                         |
-| `carbon.900`   | `#111111` | Card / surface background                               |
-| `carbon.800`   | `#1a1a1a` | Elevated surface, nav background                        |
-| `silver.100`   | `#f5f5f5` | Primary text                                            |
-| `silver.400`   | `#a1a1aa` | Secondary / muted text                                  |
-| `silver.600`   | `#52525b` | Borders, dividers                                       |
-| `accent.white` | `#ffffff` | Active states, emphasis, selected nav items             |
-| `accent.amber` | `#f97316` | CTAs, badges, featured content markers, live indicators |
+| Token           | Hex       | Usage                                                   |
+| --------------- | --------- | ------------------------------------------------------- |
+| `carbon.950`    | `#0a0a0a` | Page background                                         |
+| `carbon.900`    | `#111111` | Card / surface background                               |
+| `carbon.800`    | `#1a1a1a` | Elevated surface, nav background                        |
+| `silver.100`    | `#f5f5f5` | Primary text                                            |
+| `silver.400`    | `#a1a1aa` | Secondary / muted text                                  |
+| `silver.600`    | `#52525b` | Borders, dividers                                       |
+| `accent.white`  | `#ffffff` | Active states, emphasis, selected nav items             |
+| `accent.amber`  | `#f97316` | CTAs, badges, featured content markers, live indicators |
+| `accent.bronze` | `#cd7f32` | Podium 2nd/3rd place highlight in race results tables   |
 
 #### Team Identity Tokens
 
@@ -898,18 +1019,20 @@ Tailwind compiles automatically as part of `npm run dev` via Vite. No separate t
 
 ---
 
-## Folder Structure (current — Stage 8)
+## Folder Structure (current — Stage 9)
 
 ```
 f1-decoded/
-├── app.py                        ← Flask JSON API — all /api/* routes, scheduler init, CIRCUIT_TIMEZONES, NEWS
+├── app.py                        ← Flask JSON API — all /api/* routes, scheduler init, NEWS
 ├── db.py                         ← DB connection, create_tables(), all query functions
 ├── seed.py                       ← One-time bootstrap — seeds drivers, teams, driver_team_seasons
 ├── f1_data.py                    ← Seed-only data source — used by seed.py only, not runtime app
 ├── fetcher/
 │   ├── __init__.py               ← Package marker
 │   ├── jolpica.py                ← Jolpica API client — fetch, parse, write_to_db, backfill
-│   └── scheduler.py              ← APScheduler setup — fetch_all → backfill → scheduler.start
+│   ├── scheduler.py              ← APScheduler setup — fetch_all → backfill → fetch_news → scheduler.start
+│   ├── news.py                   ← RSS aggregation — NEWS list + fetch_news()
+│   └── circuit_timezones.py      ← IANA timezone map extracted from app.py
 ├── data/                         ← JSON debug fallback (gitignored except .gitkeep)
 │   └── .gitkeep
 ├── static/                       ← Reserved for future static assets (favicon etc.)
@@ -923,11 +1046,15 @@ f1-decoded/
 │       ├── App.tsx
 │       ├── index.css             ← Tailwind v4 @import + @theme tokens
 │       ├── api/
-│       │   └── index.ts          ← TypeScript interfaces + all fetch functions
+│       │   └── index.ts          ← TypeScript interfaces + all fetch functions + BASE_URL export
+│       ├── utils/
+│       │   └── formatDate.ts     ← Shared date formatting utility
 │       ├── components/
 │       │   ├── Nav.tsx
 │       │   ├── Footer.tsx
-│       │   └── Layout.tsx
+│       │   ├── Layout.tsx        ← Nav + Ticker + max-w-7xl container + Footer
+│       │   ├── PageHeader.tsx    ← Reusable page title + subtitle
+│       │   └── Ticker.tsx        ← RAF animation, drag-resume, /api/ticker content
 │       └── pages/
 │           ├── Dashboard.tsx
 │           ├── Drivers.tsx
@@ -947,37 +1074,37 @@ f1-decoded/
 
 ## Open Decisions
 
-| Decision                                  | Status                | Notes                                                                                                                                                            |
-| ----------------------------------------- | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Team colour palette                       | Resolved in Stage 2   | Team palette locked under `team.*` tokens                                                                                                                        |
-| News card image treatment                 | Resolved in Stage 2   | No images on news cards — headline + category tag only                                                                                                           |
-| Mobile nav behaviour                      | Resolved in Stage 3   | `nav-open` class pattern (Flask era); `useState` toggle in React (Stage 8)                                                                                       |
-| Team → driver detail navigation           | Resolved in Stage 4   | Implemented via Flask routes, migrated to React Router in Stage 8                                                                                                |
-| Calendar status derived dynamically       | Resolved in Stage 4   | Python derives status at runtime from `date.today()` — passed as `status` field in JSON                                                                          |
-| Date formatting on rendered pages         | Resolved in Stage 5   | `format_date` Jinja2 filter (Flask era); date displayed as-is from API in React — format polish deferred to Stage 9                                              |
-| Hardcoded ID mapping dicts                | Resolved in Stage 5   | `DRIVER_ID_MAP` and `CONSTRUCTOR_ID_MAP` in `fetcher/jolpica.py`                                                                                                 |
-| Driver/team master data source            | Resolved in Stage 6   | Migrated to SQLite — `f1_data.py` retained as seed-only                                                                                                          |
-| Team color in database                    | Resolved in Stage 6   | `color` column seeded in `teams` table via `seed.py`                                                                                                             |
-| Active nav on detail pages                | Resolved in Stage 8   | `useLocation().pathname.startsWith(to)` in `Nav.tsx` — replaces Flask `section` parameter pattern                                                                |
-| `section` parameter in API responses      | Resolved in Stage 8   | Removed — React derives nav state from URL, no Flask involvement needed                                                                                          |
-| `time_local` field naming                 | Resolved in Stage 8   | Renamed to `timezone` — clearly communicates IANA string content, not a formatted time value                                                                     |
-| Tailwind token definition location        | Resolved in Stage 8   | Migrated from `tailwind.config.js` to `@theme` block in `index.css` for Tailwind v4 compatibility                                                                |
-| Ticker drag-from-position resume          | Deferred to Stage 9   | CSS animation + JS transform conflict — React stateful component is the right layer; deferred from Stage 8 to keep scope clean                                   |
-| Ticker content wiring                     | Deferred to Stage 9   | Ticker hardcoded — wire up with real data in Stage 9 polish pass                                                                                                 |
-| `%-d` date format flag                    | Deferred to Stage 9   | Mac/Linux only — revisit for production deployment environment                                                                                                   |
-| `schedule.timezone` column                | Deferred post-Stage 9 | Add IANA timezone string as a DB column to replace `CIRCUIT_TIMEZONES` lookup dict in `app.py`                                                                   |
-| Algorithmic slug derivation               | Deferred post-Stage 9 | Replace hardcoded `DRIVER_ID_MAP` / `CONSTRUCTOR_ID_MAP` with DB-backed change detection on ingestion                                                            |
-| Seed data automation                      | Deferred post-Stage 9 | Replace `f1_data.py` + `seed.py` with programmatic bootstrap                                                                                                     |
-| Pre-season ordering by previous standings | Deferred post-Stage 9 | Before any current-season results exist, order by previous season's final standings                                                                              |
-| Smart race-aware scheduler                | Deferred post-Stage 9 | Replace hourly APScheduler interval with race-calendar-aware scheduler                                                                                           |
-| Sprint race results                       | Deferred post-Stage 9 | Six rounds per season have sprint races — requires schema additions and separate Jolpica endpoints                                                               |
-| Mid-season change admin tooling           | Deferred post-Stage 9 | Simple admin route or script to update `driver_team_seasons` when real mid-season changes occur                                                                  |
-| Interface extension polish                | Backlog — Stage 9     | `TeamDriver extends Driver`, `TeamRaceResult extends DriverRaceResult` — cleaner but not blocking                                                                |
-| `Status` type constraint in Calendar.tsx  | Backlog — Stage 9     | Lookup objects currently `Record<string, string>` — could be constrained to `Record<Status, string>`                                                             |
-| My Dashboard / user accounts nav item     | Backlog               | Public-only site — no user accounts in current roadmap. Revisit as v2 in Stage 10 backlog.                                                                       |
-| User accounts + personalization           | Backlog — Stage 10    | Deferred from original Stage 7/8 plan. If pursued: register/login/logout, hashed passwords, session management, favourite drivers/teams, personalised dashboard. |
+| Decision                                  | Status                 | Notes                                                                                                                                                  |
+| ----------------------------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Team colour palette                       | Resolved in Stage 2    | Team palette locked under `team.*` tokens                                                                                                              |
+| News card image treatment                 | Resolved in Stage 2    | No images on news cards — headline + category tag only                                                                                                 |
+| Mobile nav behaviour                      | Resolved in Stage 3    | `nav-open` class pattern (Flask era); `useState` toggle in React (Stage 8)                                                                             |
+| Team → driver detail navigation           | Resolved in Stage 4    | Implemented via Flask routes, migrated to React Router in Stage 8                                                                                      |
+| Calendar status derived dynamically       | Resolved in Stage 4    | Python derives status at runtime from `date.today()` — passed as `status` field in JSON                                                                |
+| Date formatting on rendered pages         | Resolved in Stage 9    | `formatDate()` utility in `client/src/utils/formatDate.ts` — "8 Mar 2026" format, UTC-safe                                                             |
+| Hardcoded ID mapping dicts                | Resolved in Stage 5    | `DRIVER_ID_MAP` and `CONSTRUCTOR_ID_MAP` in `fetcher/jolpica.py`                                                                                       |
+| Driver/team master data source            | Resolved in Stage 6    | Migrated to SQLite — `f1_data.py` retained as seed-only                                                                                                |
+| Team color in database                    | Resolved in Stage 6    | `color` column seeded in `teams` table via `seed.py`                                                                                                   |
+| Active nav on detail pages                | Resolved in Stage 8    | `useLocation().pathname.startsWith(to)` in `Nav.tsx` — replaces Flask `section` parameter pattern                                                      |
+| `section` parameter in API responses      | Resolved in Stage 8    | Removed — React derives nav state from URL, no Flask involvement needed                                                                                |
+| `time_local` field naming                 | Resolved in Stage 8    | Renamed to `timezone` — clearly communicates IANA string content, not a formatted time value                                                           |
+| Tailwind token definition location        | Resolved in Stage 8    | Migrated from `tailwind.config.js` to `@theme` block in `index.css` for Tailwind v4 compatibility                                                      |
+| `%-d` date format flag                    | Resolved in Stage 9    | Replaced with Python `datetime` formatting — Linux-safe                                                                                                |
+| Ticker drag-from-position resume          | Resolved in Stage 9    | `requestAnimationFrame` + `useRef` — drag resumes from position, no restart                                                                            |
+| Ticker content wiring                     | Resolved in Stage 9    | `/api/ticker` endpoint — last race result, breaking news, next race snapshot                                                                           |
+| CIRCUIT_TIMEZONES location                | Resolved in Stage 9    | Extracted from `app.py` to `fetcher/circuit_timezones.py`                                                                                              |
+| `schedule.timezone` column                | Deferred post-Stage 10 | Add IANA timezone string as a DB column to replace `CIRCUIT_TIMEZONES` lookup dict                                                                     |
+| Algorithmic slug derivation               | Deferred post-Stage 10 | Replace hardcoded `DRIVER_ID_MAP` / `CONSTRUCTOR_ID_MAP` with DB-backed change detection on ingestion                                                  |
+| Seed data automation                      | Deferred post-Stage 10 | Replace `f1_data.py` + `seed.py` with programmatic bootstrap                                                                                           |
+| Pre-season ordering by previous standings | Deferred post-Stage 10 | Before any current-season results exist, order by previous season's final standings                                                                    |
+| Smart race-aware scheduler                | Deferred post-Stage 10 | Replace hourly APScheduler interval with race-calendar-aware scheduler                                                                                 |
+| Sprint race results                       | Deferred post-Stage 10 | Six rounds per season have sprint races — requires schema additions and separate Jolpica endpoints                                                     |
+| Mid-season change admin tooling           | Deferred post-Stage 10 | Simple admin route or script to update `driver_team_seasons` when real mid-season changes occur                                                        |
+| Interface extension polish                | Backlog                | `TeamDriver extends Driver`, `TeamRaceResult extends DriverRaceResult` — cleaner but not blocking                                                      |
+| `Status` type constraint in Calendar.tsx  | Backlog                | Lookup objects currently `Record<string, string>` — could be constrained to `Record<Status, string>`                                                   |
+| My Dashboard / user accounts nav item     | Backlog                | Public-only site — no user accounts in current roadmap. Revisit as v2 in Stage 11 backlog.                                                             |
+| User accounts + personalization           | Backlog — Stage 11     | Deferred from original plan. If pursued: register/login/logout, hashed passwords, session management, favourite drivers/teams, personalised dashboard. |
 
 ---
 
-_Last updated: Stage 8 complete — March 2026_
-
+_Last updated: Stage 9 complete — 25 March 2026_
