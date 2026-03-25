@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { fetchTeams } from '../api/index'
 import type { Team } from '../api/index'
+import PageHeader from '../components/PageHeader'
 
 export default function Teams() {
   const [teams, setTeams] = useState<Team[]>([])
@@ -21,7 +22,7 @@ export default function Teams() {
 
   return (
     <div className="py-8 font-body text-silver-100">
-      <h1 className="mb-6 font-display text-4xl text-accent-amber">Teams</h1>
+      <PageHeader title="Teams" subtitle="2026 Season — Constructor Lineup" />
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {teams.map((team) => (
           <Link
@@ -30,11 +31,11 @@ export default function Teams() {
             className="rounded-xl bg-carbon-800 p-4 transition-opacity hover:opacity-80"
             style={{ borderLeft: `4px solid ${team.color}` }}
           >
-            <p className="font-display text-2xl text-silver-100">{team.name}</p>
-            <p className="mt-1 text-silver-400">{team.nationality}</p>
-            <p className="text-silver-400">{team.car_name}</p>
-            <p className="text-silver-400">{team.principal}</p>
-            <p className="mt-2 font-display text-lg text-accent-amber">{team.points} pts</p>
+            <p className="font-body text-xs uppercase tracking-widest text-silver-400">
+              {team.nationality} · {team.car_name}
+            </p>
+            <p className="font-display text-3xl text-silver-100">{team.name}</p>
+            <p className="mt-1 text-sm text-silver-400">Principal: {team.principal}</p>
           </Link>
         ))}
       </div>

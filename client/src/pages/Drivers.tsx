@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { fetchDrivers } from '../api/index'
 import type { Driver } from '../api/index'
+import PageHeader from '../components/PageHeader'
 
 export default function Drivers() {
   const [drivers, setDrivers] = useState<Driver[]>([])
@@ -21,19 +22,28 @@ export default function Drivers() {
 
   return (
     <div className="py-8 font-body text-silver-100">
-      <h1 className="mb-6 font-display text-4xl text-accent-amber">Drivers</h1>
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <PageHeader title="Drivers" subtitle="2026 Formula 1 Driver Lineup" />
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {drivers.map((driver) => (
           <Link
             key={driver.slug}
             to={`/drivers/${driver.slug}`}
-            className="rounded-xl bg-carbon-800 p-4 transition-opacity hover:opacity-80"
+            className="rounded-xl bg-carbon-800 flex flex-row items-center gap-4 p-4 transition-opacity hover:opacity-80"
             style={{ borderLeft: `4px solid ${driver.color}` }}
           >
-            <p className="font-display text-3xl text-accent-amber">{driver.number}</p>
-            <p className="mt-1 font-display text-xl text-silver-100">{driver.name}</p>
-            <p className="text-silver-400">{driver.team_name}</p>
-            <p className="text-silver-400">{driver.nationality}</p>
+            <div className="flex w-12 shrink-0 items-center">
+              <span className="font-display text-3xl text-accent-amber">{driver.number}</span>
+            </div>
+
+            <div className="flex-1 min-w-0">
+              <p className="font-display text-xl text-silver-100">{driver.name}</p>
+              <p className="text-sm text-silver-400">{driver.team_name}</p>
+              <p className="text-sm text-silver-400">{driver.nationality}</p>
+            </div>
+
+            <div className="flex w-14 shrink-0 items-center justify-center rounded bg-carbon-700 text-xs text-silver-600">
+              Photo
+            </div>
           </Link>
         ))}
       </div>
