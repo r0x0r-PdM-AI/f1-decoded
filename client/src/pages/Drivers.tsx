@@ -20,7 +20,7 @@ export default function Drivers() {
   }
 
   return (
-    <div className="bg-carbon-950 p-6 font-body text-silver-100 md:p-8">
+    <div className="py-8 font-body text-silver-100">
       <h1 className="mb-6 font-display text-4xl text-accent-amber">Drivers</h1>
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {drivers.map((driver) => (

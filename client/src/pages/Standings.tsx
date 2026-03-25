@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { fetchStandings } from '../api/index'
 import type { StandingsResponse } from '../api/index'
+import PageHeader from '../components/PageHeader'
 
 type Tab = 'drivers' | 'constructors'
 
@@ -26,8 +27,8 @@ export default function Standings() {
   }
 
   return (
-    <div className="bg-carbon-950 p-6 font-body text-silver-100 md:p-8">
-      <h1 className="mb-6 font-display text-4xl text-accent-amber">Standings</h1>
+    <div className="py-8 font-body text-silver-100">
+      <PageHeader title="Standings" subtitle="2026 Season — Championship Tables" />
 
       <div className="mb-6 flex gap-6 border-b border-carbon-700">
         <button
@@ -55,7 +56,7 @@ export default function Standings() {
       {activeTab === 'drivers' && (
         <div className="overflow-x-auto rounded-xl">
           <table className="w-full text-left text-sm">
-            <thead className="bg-carbon-800 font-display text-silver-400">
+            <thead className="bg-carbon-800 font-display text-xs uppercase tracking-widest text-silver-400">
               <tr>
                 <th className="px-4 py-3">Position</th>
                 <th className="px-4 py-3">Driver</th>
@@ -70,10 +71,15 @@ export default function Standings() {
                   key={driver.slug}
                   className={index % 2 === 0 ? 'bg-carbon-900' : 'bg-carbon-800'}
                 >
-                  <td className="px-4 py-3 font-display text-accent-amber">{driver.position ?? index + 1}</td>
+                  <td
+                    className="px-4 py-3 font-display text-silver-400"
+                    style={index === 0 ? { borderLeft: '3px solid #f97316' } : undefined}
+                  >
+                    {driver.position ?? index + 1}
+                  </td>
                   <td className="px-4 py-3 text-silver-100">{driver.name}</td>
                   <td className="px-4 py-3 text-silver-400">{driver.team_name}</td>
-                  <td className="px-4 py-3 text-silver-100">{driver.points}</td>
+                  <td className="px-4 py-3 text-accent-amber">{driver.points}</td>
                   <td className="px-4 py-3 text-silver-400">{driver.wins}</td>
                 </tr>
               ))}
@@ -85,11 +91,10 @@ export default function Standings() {
       {activeTab === 'constructors' && (
         <div className="overflow-x-auto rounded-xl">
           <table className="w-full text-left text-sm">
-            <thead className="bg-carbon-800 font-display text-silver-400">
+            <thead className="bg-carbon-800 font-display text-xs uppercase tracking-widest text-silver-400">
               <tr>
                 <th className="px-4 py-3">Position</th>
                 <th className="px-4 py-3">Team</th>
-                <th className="px-4 py-3">Nationality</th>
                 <th className="px-4 py-3">Points</th>
                 <th className="px-4 py-3">Wins</th>
               </tr>
@@ -100,10 +105,14 @@ export default function Standings() {
                   key={team.slug}
                   className={index % 2 === 0 ? 'bg-carbon-900' : 'bg-carbon-800'}
                 >
-                  <td className="px-4 py-3 font-display text-accent-amber">{team.standing_position ?? index + 1}</td>
+                  <td
+                    className="px-4 py-3 font-display text-silver-400"
+                    style={index === 0 ? { borderLeft: '3px solid #f97316' } : undefined}
+                  >
+                    {team.standing_position ?? index + 1}
+                  </td>
                   <td className="px-4 py-3 text-silver-100">{team.name}</td>
-                  <td className="px-4 py-3 text-silver-400">{team.nationality}</td>
-                  <td className="px-4 py-3 text-silver-100">{team.points}</td>
+                  <td className="px-4 py-3 text-accent-amber">{team.points}</td>
                   <td className="px-4 py-3 text-silver-400">{team.wins}</td>
                 </tr>
               ))}

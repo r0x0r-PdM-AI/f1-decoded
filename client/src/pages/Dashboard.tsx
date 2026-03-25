@@ -19,7 +19,7 @@ export default function Dashboard() {
   }
 
   return (
-    <div className="space-y-6 bg-carbon-950 p-6 text-silver-100 font-body md:p-8">
+    <div className="py-8 font-body text-silver-100">
       <section className="w-full rounded-xl bg-carbon-900 p-6">
         <h1 className="font-display text-4xl text-accent-amber md:text-5xl">F1 Decoded Dashboard</h1>
         {data.next_race ? (

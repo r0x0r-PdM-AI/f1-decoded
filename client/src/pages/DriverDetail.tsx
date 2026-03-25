@@ -28,7 +28,7 @@ export default function DriverDetail() {
   const { driver, race_results } = data
 
   return (
-    <div className="bg-carbon-950 p-6 font-body text-silver-100 md:p-8">
+    <div className="py-8 font-body text-silver-100">
       <Link to="/drivers" className="mb-6 inline-block text-silver-400 hover:text-silver-100">
         ← All Drivers
       </Link>

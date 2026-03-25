@@ -37,7 +37,7 @@ export default function Calendar() {
   }
 
   return (
-    <div className="bg-carbon-950 p-6 font-body text-silver-100 md:p-8">
+    <div className="py-8 font-body text-silver-100">
       <h1 className="mb-6 font-display text-4xl text-accent-amber">Calendar</h1>
 
       <div className="overflow-x-auto rounded-xl">
