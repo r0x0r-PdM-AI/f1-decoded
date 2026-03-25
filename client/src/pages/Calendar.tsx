@@ -1,25 +1,27 @@
 import { useEffect, useState } from 'react'
 import { fetchCalendar } from '../api/index'
-import type { CalendarResponse } from '../api/index'
-
-const statusTextClass: Record<string, string> = {
-  past: 'text-silver-600',
-  previous: 'text-silver-400',
-  next: 'text-accent-amber',
-  upcoming: 'text-silver-100',
-}
-
-const statusBadge: Record<string, string> = {
-  past: 'Past',
-  previous: 'Last Race',
-  next: 'Next Race',
-  upcoming: '',
-}
+import type { CalendarResponse, Race } from '../api/index'
+import PageHeader from '../components/PageHeader'
+import { formatDate } from '../utils/formatDate'
 
 export default function Calendar() {
   const [data, setData] = useState<CalendarResponse | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
+  const [timeMode, setTimeMode] = useState<'track' | 'local'>('track')
+
+  function formatRaceTime(race: Race): string {
+    if (!race.time_utc || !race.date) return 'TBC'
+    const timeClean = race.time_utc.replace('Z', '')
+    const dt = new Date(`${race.date}T${timeClean}Z`)
+    const tz = timeMode === 'track' && race.timezone ? race.timezone : undefined
+    return new Intl.DateTimeFormat('en-GB', {
+      hour: '2-digit',
+      minute: '2-digit',
+      timeZoneName: 'shortOffset',
+      ...(tz ? { timeZone: tz } : {}),
+    }).format(dt)
+  }
 
   useEffect(() => {
     fetchCalendar()
@@ -38,61 +40,107 @@ export default function Calendar() {
 
   return (
     <div className="py-8 font-body text-silver-100">
-      <h1 className="mb-6 font-display text-4xl text-accent-amber">Calendar</h1>
+      {/* Page header */}
+      <div className="mb-8 flex items-end justify-between">
+        <PageHeader
+          title="Calendar"
+          subtitle={`2026 Season — ${data.races.length} Rounds`}
+        />
+        {/* Track Time / My Time toggle */}
+        <div className="flex shrink-0 items-center gap-2 self-start">
+          <button
+            onClick={() => setTimeMode('track')}
+            className={`px-3 py-1 font-body text-xs uppercase tracking-widest transition-colors ${
+              timeMode === 'track'
+                ? 'bg-accent-amber text-carbon-950'
+                : 'border border-silver-600 text-silver-400 hover:text-silver-100'
+            }`}
+          >
+            Track Time
+          </button>
+          <button
+            onClick={() => setTimeMode('local')}
+            className={`px-3 py-1 font-body text-xs uppercase tracking-widest transition-colors ${
+              timeMode === 'local'
+                ? 'bg-accent-amber text-carbon-950'
+                : 'border border-silver-600 text-silver-400 hover:text-silver-100'
+            }`}
+          >
+            My Time
+          </button>
+        </div>
+      </div>
 
-      <div className="overflow-x-auto rounded-xl">
-        <table className="w-full text-left text-sm">
-          <thead className="bg-carbon-800 font-display text-silver-400">
-            <tr>
-              <th className="px-4 py-3">Round</th>
-              <th className="px-4 py-3">Race</th>
-              <th className="px-4 py-3">Circuit</th>
-              <th className="px-4 py-3">Country</th>
-              <th className="px-4 py-3">Date</th>
-              <th className="px-4 py-3">Time (UTC)</th>
-              <th className="px-4 py-3">Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            {data.races.map((race) => {
-              const isNext = race.status === 'next'
-              const isPrevious = race.status === 'previous'
-              return (
-                <tr
-                  key={race.round}
-                  className={
-                    isNext
-                      ? 'bg-carbon-700'
-                      : isPrevious
-                        ? 'bg-carbon-800'
-                        : 'bg-carbon-900'
-                  }
-                  style={isNext ? { borderLeft: '4px solid #f97316' } : undefined}
-                >
-                  <td className={`px-4 py-3 font-display ${statusTextClass[race.status] ?? 'text-silver-100'}`}>
-                    {race.round}
-                  </td>
-                  <td className={`px-4 py-3 ${statusTextClass[race.status] ?? 'text-silver-100'}`}>
-                    {race.name}
-                  </td>
-                  <td className="px-4 py-3 text-silver-400">{race.circuit}</td>
-                  <td className="px-4 py-3 text-silver-400">{race.country}</td>
-                  <td className="px-4 py-3 text-silver-400">{race.date}</td>
-                  <td className="px-4 py-3 text-silver-400">
-                    {race.time_utc ?? 'TBC'}
-                  </td>
-                  <td className="px-4 py-3">
-                    {statusBadge[race.status] && (
-                      <span className={`font-display text-xs ${statusTextClass[race.status] ?? ''}`}>
-                        {statusBadge[race.status]}
-                      </span>
-                    )}
-                  </td>
-                </tr>
-              )
-            })}
-          </tbody>
-        </table>
+      {/* Race rows */}
+      <div className="space-y-2">
+        {data.races.map((race) => {
+          const isNext = race.status === 'next'
+          const isPast = race.status === 'past'
+
+          return (
+            <div
+              key={race.round}
+              className={`flex items-center gap-4 rounded-xl px-4 py-4 ${
+                isNext ? 'bg-carbon-800' : 'bg-carbon-900'
+              }`}
+              style={isNext ? { borderLeft: '4px solid #f97316' } : { borderLeft: '4px solid transparent' }}
+            >
+              {/* Round number */}
+              <div className="w-10 shrink-0 text-center">
+                <span className={`font-display text-2xl ${
+                  isNext ? 'text-accent-amber' : 'text-silver-600'
+                }`}>
+                  {String(race.round).padStart(2, '0')}
+                </span>
+              </div>
+
+              {/* Race info */}
+              <div className="flex-1 min-w-0">
+                <p className={`font-display text-xl uppercase ${
+                  isPast ? 'text-silver-600' : 'text-accent-white'
+                }`}>
+                  {race.race_name}
+                </p>
+                <p className="text-sm text-silver-400">
+                  {race.circuit_name} · {race.country}
+                </p>
+              </div>
+
+              {/* Date and time */}
+              <div className="shrink-0 text-right">
+                <p className={`font-body text-sm ${
+                  isPast ? 'text-silver-600' : 'text-silver-400'
+                }`}>
+                  {formatDate(race.date)}
+                </p>
+                <p className={`font-body text-sm ${
+                  isPast ? 'text-silver-600' : 'text-silver-400'
+                }`}>
+                  {formatRaceTime(race)}
+                </p>
+              </div>
+
+              {/* Status badge */}
+              <div className="w-24 shrink-0 text-right">
+                {race.status === 'next' && (
+                  <span className="border border-accent-amber px-2 py-1 font-body text-xs uppercase tracking-widest text-accent-amber">
+                    Next Race
+                  </span>
+                )}
+                {race.status === 'previous' && (
+                  <span className="font-body text-xs uppercase tracking-widest text-silver-400">
+                    Previous
+                  </span>
+                )}
+                {race.status === 'past' && (
+                  <span className="font-body text-xs uppercase tracking-widest text-silver-600">
+                    Past
+                  </span>
+                )}
+              </div>
+            </div>
+          )
+        })}
       </div>
     </div>
   )

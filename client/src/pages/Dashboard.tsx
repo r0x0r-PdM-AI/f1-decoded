@@ -66,10 +66,10 @@ export default function Dashboard() {
               The 2026 Season Is Here
             </p>
             <h1 className="mt-2 font-display text-5xl uppercase text-accent-white">
-              {data.next_race.name}
+              {data.next_race.race_name}
             </h1>
             <p className="mt-1 font-body text-sm text-silver-400">
-              Round {data.next_race.round} · {data.next_race.circuit} · {data.next_race.locality} · {data.next_race.country}
+              Round {data.next_race.round} · {data.next_race.circuit_name} · {data.next_race.locality} · {data.next_race.country}
             </p>
             <p className="mt-3 font-body text-sm text-silver-400">
               {formatDate(data.next_race.date)}

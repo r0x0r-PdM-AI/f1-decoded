@@ -61,8 +61,8 @@ export interface Team {
 
 export interface Race {
   round: number
-  name: string
-  circuit: string
+  race_name: string
+  circuit_name: string
   locality: string
   country: string
   date: string
