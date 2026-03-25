@@ -37,47 +37,42 @@ export default function TeamDetail() {
         className="mb-6 border-l-4 pl-4"
         style={{ borderLeftColor: team.color }}
       >
-        <h1 className="font-display text-4xl text-accent-amber">{team.name}</h1>
+        <h1 className="font-display text-5xl text-accent-white">{team.name}</h1>
       </div>
 
-      <section className="mb-6 rounded-xl bg-carbon-800 p-6">
-        <h2 className="mb-4 font-display text-2xl text-silver-100">Team Info</h2>
-        <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          <div>
-            <dt className="text-silver-400">Nationality</dt>
-            <dd className="text-silver-100">{team.nationality}</dd>
-          </div>
-          <div>
-            <dt className="text-silver-400">Car</dt>
-            <dd className="text-silver-100">{team.car_name}</dd>
-          </div>
-          <div>
-            <dt className="text-silver-400">Principal</dt>
-            <dd className="text-silver-100">{team.principal}</dd>
-          </div>
-          <div>
-            <dt className="text-silver-400">Points</dt>
-            <dd className="text-silver-100">{team.points}</dd>
-          </div>
-          <div>
-            <dt className="text-silver-400">Position</dt>
-            <dd className="text-silver-100">{team.standing_position ?? '—'}</dd>
-          </div>
-        </dl>
-      </section>
-
       <section className="mb-6">
-        <h2 className="mb-4 font-display text-2xl text-silver-100">Drivers</h2>
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="rounded-xl bg-carbon-800 p-4 text-center">
+            <p className="font-body text-xs uppercase tracking-widest text-silver-400">Points</p>
+            <p className="font-display text-3xl text-silver-100">{team.points}</p>
+          </div>
+          <div className="rounded-xl bg-carbon-800 p-4 text-center">
+            <p className="font-body text-xs uppercase tracking-widest text-silver-400">Wins</p>
+            <p className="font-display text-3xl text-silver-100">{team.wins}</p>
+          </div>
+          <div className="rounded-xl bg-carbon-800 p-4 text-center">
+            <p className="font-body text-xs uppercase tracking-widest text-silver-400">Nationality</p>
+            <p className="font-display text-3xl text-silver-100">{team.nationality}</p>
+          </div>
+          <div className="rounded-xl bg-carbon-800 p-4 text-center">
+            <p className="font-body text-xs uppercase tracking-widest text-silver-400">Principal</p>
+            <p className="font-display text-3xl text-silver-100">{team.principal}</p>
+          </div>
+        </div>
+
+        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
           {drivers.map((driver) => (
             <Link
               key={driver.slug}
               to={`/drivers/${driver.slug}`}
-              className="rounded-xl bg-carbon-800 p-4 transition-opacity hover:opacity-80"
+              className="flex items-center gap-4 rounded-xl bg-carbon-800 p-4 transition-opacity hover:opacity-80"
+              style={{ borderLeft: `4px solid ${team.color}` }}
             >
-              <p className="font-display text-2xl text-accent-amber">#{driver.number}</p>
-              <p className="mt-1 font-display text-lg text-silver-100">{driver.name}</p>
-              <p className="text-silver-400">{driver.nationality}</p>
+              <span className="font-display text-3xl text-accent-white">#{driver.number}</span>
+              <div>
+                <p className="font-display text-xl text-silver-100">{driver.name}</p>
+                <p className="text-sm text-silver-400">{driver.nationality}</p>
+              </div>
             </Link>
           ))}
         </div>
@@ -87,13 +82,13 @@ export default function TeamDetail() {
         <h2 className="mb-4 font-display text-2xl text-silver-100">Race Results</h2>
         <div className="overflow-x-auto rounded-xl">
           <table className="w-full text-left text-sm">
-            <thead className="bg-carbon-800 font-display text-silver-400">
+            <thead className="bg-carbon-800 font-display text-xs uppercase tracking-widest text-silver-400">
               <tr>
                 <th className="px-4 py-3">Round</th>
                 <th className="px-4 py-3">Race</th>
                 <th className="px-4 py-3">Driver</th>
                 <th className="px-4 py-3">Grid</th>
-                <th className="px-4 py-3">Position</th>
+                <th className="px-4 py-3">Finish</th>
                 <th className="px-4 py-3">Points</th>
               </tr>
             </thead>
@@ -107,7 +102,17 @@ export default function TeamDetail() {
                   <td className="px-4 py-3 text-silver-100">{result.race_name}</td>
                   <td className="px-4 py-3 text-silver-100">{result.driver_name}</td>
                   <td className="px-4 py-3 text-silver-400">{result.grid}</td>
-                  <td className="px-4 py-3 font-display text-accent-amber">{result.position_display}</td>
+                  <td
+                    className={
+                      result.position_display === '1'
+                        ? 'px-4 py-3 font-display text-blue-300'
+                        : result.position_display === '2' || result.position_display === '3'
+                          ? 'px-4 py-3 font-display text-accent-amber'
+                          : 'px-4 py-3 font-display text-silver-400'
+                    }
+                  >
+                    {result.position_display}
+                  </td>
                   <td className="px-4 py-3 text-silver-100">{result.points}</td>
                 </tr>
               ))}

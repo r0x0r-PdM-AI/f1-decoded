@@ -37,46 +37,51 @@ export default function DriverDetail() {
         className="mb-6 border-l-4 pl-4"
         style={{ borderLeftColor: driver.color }}
       >
-        <h1 className="font-display text-4xl text-accent-amber">{driver.name}</h1>
-        <p className="mt-1 text-silver-400">{driver.team_name}</p>
+        <h1 className="font-display text-5xl text-accent-white">{driver.name}</h1>
+        <p className="mt-1 font-body text-sm text-silver-400">
+          #{driver.number} · {driver.nationality}
+        </p>
       </div>
 
-      <section className="mb-6 rounded-xl bg-carbon-800 p-6">
-        <h2 className="mb-4 font-display text-2xl text-silver-100">Driver Info</h2>
-        <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          <div>
-            <dt className="text-silver-400">Nationality</dt>
-            <dd className="text-silver-100">{driver.nationality}</dd>
+      <section className="mb-6">
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-4 sm:grid-cols-2 xs:grid-cols-1">
+          <div className="rounded-xl bg-carbon-800 p-4 text-center">
+            <p className="font-body text-xs uppercase tracking-widest text-silver-400">Points</p>
+            <p className="font-display text-3xl text-silver-100">{driver.points}</p>
           </div>
-          <div>
-            <dt className="text-silver-400">Number</dt>
-            <dd className="font-display text-2xl text-accent-amber">#{driver.number}</dd>
+          <div className="rounded-xl bg-carbon-800 p-4 text-center">
+            <p className="font-body text-xs uppercase tracking-widest text-silver-400">Wins</p>
+            <p className="font-display text-3xl text-silver-100">{driver.wins}</p>
           </div>
-          <div>
-            <dt className="text-silver-400">Code</dt>
-            <dd className="font-display text-xl text-silver-100">{driver.code}</dd>
+          <div className="rounded-xl bg-carbon-800 p-4 text-center">
+            <p className="font-body text-xs uppercase tracking-widest text-silver-400">Code</p>
+            <p className="font-display text-3xl text-silver-100">{driver.code}</p>
           </div>
-          <div>
-            <dt className="text-silver-400">Points</dt>
-            <dd className="text-silver-100">{driver.points}</dd>
+          <div className="rounded-xl bg-carbon-800 p-4 text-center">
+            <p className="font-body text-xs uppercase tracking-widest text-silver-400">Nationality</p>
+            <p className="font-display text-3xl text-silver-100">{driver.nationality}</p>
           </div>
-          <div>
-            <dt className="text-silver-400">Position</dt>
-            <dd className="text-silver-100">{driver.position ?? '—'}</dd>
-          </div>
-        </dl>
+        </div>
+
+        <div
+          className="mt-3 rounded-xl p-4"
+          style={{ borderLeft: `4px solid ${driver.color}`, backgroundColor: '#1a1a1a' }}
+        >
+          <p className="font-body text-xs uppercase tracking-widest text-silver-400">Constructor</p>
+          <p className="font-display text-xl text-silver-100">{driver.team_name}</p>
+        </div>
       </section>
 
       <section>
         <h2 className="mb-4 font-display text-2xl text-silver-100">Race Results</h2>
         <div className="overflow-x-auto rounded-xl">
           <table className="w-full text-left text-sm">
-            <thead className="bg-carbon-800 font-display text-silver-400">
+            <thead className="bg-carbon-800 font-display text-xs uppercase tracking-widest text-silver-400">
               <tr>
                 <th className="px-4 py-3">Round</th>
                 <th className="px-4 py-3">Race</th>
                 <th className="px-4 py-3">Grid</th>
-                <th className="px-4 py-3">Position</th>
+                <th className="px-4 py-3">Finish</th>
                 <th className="px-4 py-3">Points</th>
               </tr>
             </thead>
@@ -89,7 +94,17 @@ export default function DriverDetail() {
                   <td className="px-4 py-3 text-silver-400">{result.round}</td>
                   <td className="px-4 py-3 text-silver-100">{result.race_name}</td>
                   <td className="px-4 py-3 text-silver-400">{result.grid}</td>
-                  <td className="px-4 py-3 font-display text-accent-amber">{result.position_display}</td>
+                  <td
+                    className={
+                      result.position_display === '1'
+                        ? 'px-4 py-3 font-display text-blue-300'
+                        : result.position_display === '2' || result.position_display === '3'
+                          ? 'px-4 py-3 font-display text-accent-amber'
+                          : 'px-4 py-3 font-display text-silver-400'
+                    }
+                  >
+                    {result.position_display}
+                  </td>
                   <td className="px-4 py-3 text-silver-100">{result.points}</td>
                 </tr>
               ))}
