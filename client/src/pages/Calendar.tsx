@@ -38,13 +38,15 @@ export default function Calendar() {
     return <div className="font-body text-silver-100">Failed to load calendar.</div>
   }
 
+  const season = data.races[0]?.date?.slice(0, 4) ?? String(new Date().getFullYear())
+
   return (
     <div className="py-8 font-body text-silver-100">
       {/* Page header */}
       <div className="mb-8 flex items-end justify-between">
         <PageHeader
           title="Calendar"
-          subtitle={`2026 Season — ${data.races.length} Rounds`}
+          subtitle={`${season} Season — ${data.races.length} Rounds`}
         />
         {/* Track Time / My Time toggle */}
         <div className="flex shrink-0 items-center gap-2 self-start">
@@ -80,10 +82,9 @@ export default function Calendar() {
           return (
             <div
               key={race.round}
-              className={`flex items-center gap-4 rounded-xl px-4 py-4 ${
+              className={`flex items-center gap-4 rounded-xl border-l-4 px-4 py-4 ${
                 isNext ? 'bg-carbon-800' : 'bg-carbon-900'
-              }`}
-              style={isNext ? { borderLeft: '4px solid #f97316' } : { borderLeft: '4px solid transparent' }}
+              } ${isNext ? 'border-accent-amber' : 'border-transparent'}`}
             >
               {/* Round number */}
               <div className="w-10 shrink-0 text-center">

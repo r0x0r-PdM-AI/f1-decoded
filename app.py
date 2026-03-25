@@ -18,40 +18,11 @@ from db import (
 )
 from fetcher.news import NEWS, fetch_news
 from fetcher.scheduler import init_scheduler
+from fetcher.circuit_timezones import CIRCUIT_TIMEZONES
 
 
 app = Flask(__name__)
 CORS(app)
-
-CIRCUIT_TIMEZONES = {
-    "Melbourne": "Australia/Melbourne",
-    "Jeddah": "Asia/Riyadh",
-    "Shanghai": "Asia/Shanghai",
-    "Suzuka": "Asia/Tokyo",
-    "Bahrain": "Asia/Bahrain",
-    "Miami": "America/New_York",
-    "Imola": "Europe/Rome",
-    "Monaco": "Europe/Monaco",
-    "Montreal": "America/Toronto",
-    "Barcelona": "Europe/Madrid",
-    "Spielberg": "Europe/Vienna",
-    "Silverstone": "Europe/London",
-    "Budapest": "Europe/Budapest",
-    "Spa-Francorchamps": "Europe/Brussels",
-    "Zandvoort": "Europe/Amsterdam",
-    "Monza": "Europe/Rome",
-    "Baku": "Asia/Baku",
-    "Singapore": "Asia/Singapore",
-    "Austin": "America/Chicago",
-    "Mexico City": "America/Mexico_City",
-    "São Paulo": "America/Sao_Paulo",
-    "Las Vegas": "America/Los_Angeles",
-    "Lusail": "Asia/Qatar",
-    "Abu Dhabi": "Asia/Dubai",
-    "Portimão": "Europe/Lisbon",
-    "Sakhir": "Asia/Bahrain",
-    "Yas Island": "Asia/Dubai",
-}
 
 if os.environ.get("WERKZEUG_RUN_MAIN") in ("1", "true") or not app.debug:
     scheduler = init_scheduler()

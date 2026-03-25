@@ -11,6 +11,7 @@ from db import get_connection
 # /ergast/f1 is a legacy-compatible path maintained by Jolpica.
 BASE_URL = "https://api.jolpi.ca/ergast/f1"
 DATA_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "data"))
+CURRENT_SEASON = datetime.now(timezone.utc).year
 
 # Maps Jolpica driver IDs to F1 Decoded driver slugs.
 DRIVER_ID_MAP = {
@@ -93,7 +94,7 @@ def _parse_race_results_payload(race):
     }
 
 
-def write_to_db(driver_standings, constructor_standings, schedule, race_results_data, season=2026):
+def write_to_db(driver_standings, constructor_standings, schedule, race_results_data, season=CURRENT_SEASON):
     conn = get_connection()
     try:
         conn.execute("BEGIN")
@@ -289,7 +290,7 @@ def fetch_race_results_by_round(season, round):
         return None
 
 
-def backfill_missing_rounds(season=2026):
+def backfill_missing_rounds(season=CURRENT_SEASON):
     conn = get_connection()
     try:
         scheduled_rounds = conn.execute(
@@ -371,9 +372,9 @@ def fetch_constructor_standings():
         return []
 
 
-def fetch_schedule():
+def fetch_schedule(season=CURRENT_SEASON):
     try:
-        response = requests.get(BASE_URL + "/2026.json")
+        response = requests.get(f"{BASE_URL}/{season}.json")
         response.raise_for_status()
         data = response.json()
         races = data["MRData"]["RaceTable"]["Races"]
@@ -406,13 +407,13 @@ def fetch_last_race_results():
         return None
 
 
-def fetch_all():
+def fetch_all(season=CURRENT_SEASON):
     try:
         os.makedirs(DATA_DIR, exist_ok=True)
 
         driver_standings = fetch_driver_standings()
         constructor_standings = fetch_constructor_standings()
-        schedule = fetch_schedule()
+        schedule = fetch_schedule(season=season)
         last_race_results = fetch_last_race_results()
 
         write_to_db(
@@ -420,7 +421,7 @@ def fetch_all():
             constructor_standings,
             schedule,
             last_race_results,
-            season=2026,
+            season=season,
         )
 
         if driver_standings:

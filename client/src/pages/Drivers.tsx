@@ -20,9 +20,11 @@ export default function Drivers() {
     return <div className="font-body text-silver-100">Failed to load drivers.</div>
   }
 
+  const season = String(new Date().getFullYear())
+
   return (
     <div className="py-8 font-body text-silver-100">
-      <PageHeader title="Drivers" subtitle="2026 Formula 1 Driver Lineup" />
+      <PageHeader title="Drivers" subtitle={`${season} Formula 1 Driver Lineup`} />
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {drivers.map((driver) => (
           <Link

@@ -64,8 +64,8 @@ export default function DriverDetail() {
         </div>
 
         <div
-          className="mt-3 rounded-xl p-4"
-          style={{ borderLeft: `4px solid ${driver.color}`, backgroundColor: '#1a1a1a' }}
+          className="mt-3 rounded-xl bg-carbon-800 p-4"
+          style={{ borderLeft: `4px solid ${driver.color}` }}
         >
           <p className="font-body text-xs uppercase tracking-widest text-silver-400">Constructor</p>
           <p className="font-display text-xl text-silver-100">{driver.team_name}</p>
@@ -97,9 +97,9 @@ export default function DriverDetail() {
                   <td
                     className={
                       result.position_display === '1'
-                        ? 'px-4 py-3 font-display text-blue-300'
+                        ? 'px-4 py-3 font-display text-blue-400'
                         : result.position_display === '2' || result.position_display === '3'
-                          ? 'px-4 py-3 font-display text-accent-amber'
+                          ? 'px-4 py-3 font-display text-accent-bronze'
                           : 'px-4 py-3 font-display text-silver-400'
                     }
                   >

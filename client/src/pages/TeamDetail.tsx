@@ -105,9 +105,9 @@ export default function TeamDetail() {
                   <td
                     className={
                       result.position_display === '1'
-                        ? 'px-4 py-3 font-display text-blue-300'
+                        ? 'px-4 py-3 font-display text-blue-400'
                         : result.position_display === '2' || result.position_display === '3'
-                          ? 'px-4 py-3 font-display text-accent-amber'
+                          ? 'px-4 py-3 font-display text-accent-bronze'
                           : 'px-4 py-3 font-display text-silver-400'
                     }
                   >

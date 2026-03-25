@@ -26,9 +26,11 @@ export default function Standings() {
     return <div className="font-body text-silver-100">Failed to load standings.</div>
   }
 
+  const season = String(new Date().getFullYear())
+
   return (
     <div className="py-8 font-body text-silver-100">
-      <PageHeader title="Standings" subtitle="2026 Season — Championship Tables" />
+      <PageHeader title="Standings" subtitle={`${season} Season — Championship Tables`} />
 
       <div className="mb-6 flex gap-6 border-b border-carbon-700">
         <button
@@ -72,8 +74,9 @@ export default function Standings() {
                   className={index % 2 === 0 ? 'bg-carbon-900' : 'bg-carbon-800'}
                 >
                   <td
-                    className="px-4 py-3 font-display text-silver-400"
-                    style={index === 0 ? { borderLeft: '3px solid #f97316' } : undefined}
+                    className={`px-4 py-3 font-display text-silver-400 border-l-[3px] ${
+                      index === 0 ? 'border-accent-amber' : 'border-transparent'
+                    }`}
                   >
                     {driver.position ?? index + 1}
                   </td>
@@ -106,8 +109,9 @@ export default function Standings() {
                   className={index % 2 === 0 ? 'bg-carbon-900' : 'bg-carbon-800'}
                 >
                   <td
-                    className="px-4 py-3 font-display text-silver-400"
-                    style={index === 0 ? { borderLeft: '3px solid #f97316' } : undefined}
+                    className={`px-4 py-3 font-display text-silver-400 border-l-[3px] ${
+                      index === 0 ? 'border-accent-amber' : 'border-transparent'
+                    }`}
                   >
                     {team.standing_position ?? index + 1}
                   </td>

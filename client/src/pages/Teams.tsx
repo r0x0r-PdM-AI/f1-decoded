@@ -20,9 +20,11 @@ export default function Teams() {
     return <div className="font-body text-silver-100">Failed to load teams.</div>
   }
 
+  const season = String(new Date().getFullYear())
+
   return (
     <div className="py-8 font-body text-silver-100">
-      <PageHeader title="Teams" subtitle="2026 Season — Constructor Lineup" />
+      <PageHeader title="Teams" subtitle={`${season} Season — Constructor Lineup`} />
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {teams.map((team) => (
           <Link

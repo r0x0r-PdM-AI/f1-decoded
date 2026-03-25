@@ -54,16 +54,20 @@ export default function Dashboard() {
     return <div className="font-body text-silver-100">Failed to load dashboard.</div>
   }
 
+  const season = data.next_race?.date?.slice(0, 4)
+    ?? data.last_race?.season?.toString()
+    ?? String(new Date().getFullYear())
+
   return (
     <div className="py-8 font-body text-silver-100">
-      <section className="mb-24 w-full rounded-xl bg-carbon-900 p-8" style={{ borderLeft: `4px solid #f97316` }}>
+      <section className="mb-24 w-full rounded-xl border-l-4 border-accent-amber bg-carbon-900 p-8">
         <p className="font-body text-xs uppercase tracking-widest text-accent-amber">
           Next Race
         </p>
         {data.next_race ? (
           <>
             <p className="mt-1 font-display text-6xl uppercase text-accent-white">
-              The 2026 Season Is Here
+              The {season} Season Is Here
             </p>
             <h1 className="mt-2 font-display text-5xl uppercase text-accent-white">
               {data.next_race.race_name}
@@ -143,8 +147,9 @@ export default function Dashboard() {
               {data.top3_drivers.map((driver, index) => (
                 <div
                   key={driver.slug}
-                  className="flex items-center rounded-xl bg-carbon-900 px-4 py-3"
-                  style={index === 0 ? { borderLeft: `4px solid ${driver.color}` } : { borderLeft: '4px solid transparent' }}
+                  className={`flex items-center rounded-xl bg-carbon-900 px-4 py-3 border-l-4 ${
+                    index === 0 ? 'border-accent-amber' : 'border-transparent'
+                  }`}
                 >
                   <p className="w-8 font-display text-xl text-silver-600">
                     {driver.position ?? index + 1}
@@ -167,8 +172,9 @@ export default function Dashboard() {
               {data.top3_teams.map((team, index) => (
                 <div
                   key={team.slug}
-                  className="flex items-center rounded-xl bg-carbon-900 px-4 py-3"
-                  style={index === 0 ? { borderLeft: `4px solid ${team.color}` } : { borderLeft: '4px solid transparent' }}
+                  className={`flex items-center rounded-xl bg-carbon-900 px-4 py-3 border-l-4 ${
+                    index === 0 ? 'border-accent-amber' : 'border-transparent'
+                  }`}
                 >
                   <p className="w-8 font-display text-xl text-silver-600">
                     {team.standing_position ?? index + 1}
