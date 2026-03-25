@@ -175,6 +175,32 @@ def team_detail(team_id):
         race_results=race_results,
     )
 
+@app.route("/api/ticker")
+def api_ticker():
+    items = []
+
+    if last_race := get_last_race_results():
+        podium = last_race.get("podium", [])
+        if podium:
+            names = " · ".join(
+                f"{p['position']}. {p['driver_name']}" for p in podium
+            )
+            items.append({
+                "text": f"LAST RACE: {last_race['race_name']} — {names}"
+            })
+
+    if NEWS:
+        items.append({"text": f"BREAKING: {NEWS[0]['headline']}"})
+
+    schedule = get_schedule()
+    today = date.today().isoformat()
+    next_race = next((r for r in schedule if r["date"] >= today), None)
+    if next_race:
+        items.append({
+            "text": f"NEXT RACE: {next_race['race_name']} · {next_race['locality']} · {next_race['country']} · {datetime.strptime(next_race['date'], '%Y-%m-%d').strftime('%d %b %Y').lstrip('0')}"
+        })
+
+    return jsonify(items=items)
 
 if __name__ == "__main__":
     app.run(debug=True)
