@@ -1,14 +1,50 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import { fetchDashboard } from '../api/index'
 import type { DashboardResponse } from '../api/index'
+import { formatDate } from '../utils/formatDate'
 
 export default function Dashboard() {
   const [data, setData] = useState<DashboardResponse | null>(null)
   const [loading, setLoading] = useState(true)
+  const intervalRef = useRef<number | null>(null)
+  const [countdown, setCountdown] = useState<string>('')
+  const nextRaceDate = data?.next_race?.date
+  const nextRaceTimeUtc = data?.next_race?.time_utc
 
   useEffect(() => {
     fetchDashboard().then(setData).finally(() => setLoading(false))
   }, [])
+
+  useEffect(() => {
+    if (!nextRaceTimeUtc || !nextRaceDate) return
+
+    function updateCountdown() {
+      const raceDateStr = nextRaceDate
+      const raceTimeStr = (nextRaceTimeUtc ?? '00:00:00').replace('Z', '')
+      const raceDate = new Date(`${raceDateStr}T${raceTimeStr}Z`)
+      const now = new Date()
+      const diff = raceDate.getTime() - now.getTime()
+
+      if (diff <= 0) {
+        setCountdown('Race in progress')
+        return
+      }
+
+      const days = Math.floor(diff / (1000 * 60 * 60 * 24))
+      const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60))
+      const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60))
+      const seconds = Math.floor((diff % (1000 * 60)) / 1000)
+      setCountdown(`${days}d ${hours}h ${minutes}m ${seconds}s`)
+    }
+
+    updateCountdown()
+    intervalRef.current = window.setInterval(updateCountdown, 1000)
+    return () => {
+      if (intervalRef.current !== null) {
+        clearInterval(intervalRef.current)
+      }
+    }
+  }, [nextRaceDate, nextRaceTimeUtc])
 
   if (loading) {
     return <div className="font-body text-silver-100">Loading dashboard...</div>
@@ -20,80 +56,128 @@ export default function Dashboard() {
 
   return (
     <div className="py-8 font-body text-silver-100">
-      <section className="w-full rounded-xl bg-carbon-900 p-6">
-        <h1 className="font-display text-4xl text-accent-amber md:text-5xl">F1 Decoded Dashboard</h1>
+      <section className="mb-24 w-full rounded-xl bg-carbon-900 p-8" style={{ borderLeft: `4px solid #f97316` }}>
+        <p className="font-body text-xs uppercase tracking-widest text-accent-amber">
+          Next Race
+        </p>
         {data.next_race ? (
-          <div className="mt-4 space-y-1">
-            <p className="font-display text-3xl">{data.next_race.name}</p>
-            <p className="text-silver-200">{data.next_race.circuit}</p>
-            <p className="text-silver-400">{data.next_race.country}</p>
-            <p className="text-accent-amber">{data.next_race.date}</p>
-          </div>
+          <>
+            <p className="mt-1 font-display text-6xl uppercase text-accent-white">
+              The 2026 Season Is Here
+            </p>
+            <h1 className="mt-2 font-display text-5xl uppercase text-accent-white">
+              {data.next_race.name}
+            </h1>
+            <p className="mt-1 font-body text-sm text-silver-400">
+              Round {data.next_race.round} · {data.next_race.circuit} · {data.next_race.locality} · {data.next_race.country}
+            </p>
+            <p className="mt-3 font-body text-sm text-silver-400">
+              {formatDate(data.next_race.date)}
+            </p>
+            {countdown && (
+              <p className="mt-2 font-display text-3xl text-accent-amber">
+                {countdown}
+              </p>
+            )}
+          </>
         ) : (
           <p className="mt-4 font-display text-2xl text-accent-amber">Season Complete</p>
         )}
       </section>
 
-      <section className="rounded-xl bg-carbon-800 p-6">
-        <h2 className="font-display text-3xl text-accent-amber">Last Race</h2>
+      <section className="mb-24">
         {data.last_race ? (
-          <div className="mt-4 space-y-5">
-            <p className="font-display text-2xl text-silver-100">{data.last_race.race_name}</p>
-
-            <div className="space-y-2">
-              <h3 className="font-display text-xl text-silver-200">Podium</h3>
+          <>
+            <h2 className="font-display text-3xl uppercase text-accent-white">
+              {data.last_race.race_name}
+            </h2>
+            <p className="mb-4 font-body text-xs uppercase tracking-widest text-silver-400">
+              Round {data.last_race.round}
+            </p>
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
               {data.last_race.podium.map((entry) => (
                 <div
                   key={`${entry.position}-${entry.driver_name}`}
-                  className="rounded-md border border-carbon-700 bg-carbon-900 p-3"
+                  className="rounded-xl bg-carbon-900 p-4"
                   style={{ borderLeft: `4px solid ${entry.team_color}` }}
                 >
-                  <p className="font-display text-lg text-accent-amber">P{entry.position}</p>
-                  <p className="text-silver-100">{entry.driver_name}</p>
-                  <p className="text-silver-400">{entry.team_name}</p>
-                  <p className="text-silver-200">{entry.points} pts</p>
+                  <div className="flex items-start justify-between">
+                    <p className="font-display text-2xl text-accent-amber">P{entry.position}</p>
+                    <p className="font-body text-sm text-silver-400">{entry.points} pts</p>
+                  </div>
+                  <p className="mt-2 font-display text-lg uppercase text-accent-white">
+                    {entry.driver_name}
+                  </p>
+                  <p className="text-sm text-silver-400">{entry.team_name}</p>
                 </div>
               ))}
+              <div
+                className="rounded-xl bg-carbon-900 p-4"
+                style={{ borderLeft: `4px solid ${data.last_race.fastest_lap.team_color}` }}
+              >
+                <p className="font-body text-xs uppercase tracking-widest text-accent-amber">
+                  ⚡ Fastest Lap
+                </p>
+                <p className="mt-2 font-display text-lg uppercase text-accent-white">
+                  {data.last_race.fastest_lap.driver_name}
+                </p>
+                <p className="text-sm text-silver-400">{data.last_race.fastest_lap.team_name}</p>
+                <p className="mt-1 font-display text-lg text-silver-100">
+                  {data.last_race.fastest_lap.lap_time}
+                </p>
+              </div>
             </div>
-
-            <div className="rounded-md border border-carbon-700 bg-carbon-900 p-4">
-              <h3 className="font-display text-xl text-silver-200">Fastest Lap</h3>
-              <p className="mt-2 text-silver-100">{data.last_race.fastest_lap.driver_name}</p>
-              <p className="text-accent-amber">{data.last_race.fastest_lap.lap_time}</p>
-              <p className="text-silver-400">{data.last_race.fastest_lap.team_name}</p>
-            </div>
-          </div>
+          </>
         ) : (
-          <p className="mt-4 text-silver-300">No results yet</p>
+          <p className="text-silver-400">No results yet</p>
         )}
       </section>
 
-      <section className="rounded-xl bg-carbon-900 p-6">
-        <h2 className="font-display text-3xl text-accent-amber">Championship Snapshot</h2>
-        <div className="mt-4 grid gap-4 md:grid-cols-2">
-          <div className="rounded-md border border-carbon-700 bg-carbon-800 p-4">
-            <h3 className="font-display text-2xl text-silver-100">Drivers</h3>
-            <div className="mt-3 space-y-2">
+      <section className="mb-24">
+        <div className="grid gap-6 md:grid-cols-2">
+          <div>
+            <p className="mb-3 font-body text-xs uppercase tracking-widest text-silver-400">
+              Drivers Championship
+            </p>
+            <div className="space-y-2">
               {data.top3_drivers.map((driver, index) => (
-                <div key={driver.slug} className="rounded bg-carbon-900 p-3">
-                  <p className="font-display text-lg text-accent-amber">P{driver.position ?? index + 1}</p>
-                  <p className="text-silver-100">{driver.name}</p>
-                  <p className="text-silver-400">{driver.team_name}</p>
-                  <p className="text-silver-200">{driver.points} pts</p>
+                <div
+                  key={driver.slug}
+                  className="flex items-center rounded-xl bg-carbon-900 px-4 py-3"
+                  style={index === 0 ? { borderLeft: `4px solid ${driver.color}` } : { borderLeft: '4px solid transparent' }}
+                >
+                  <p className="w-8 font-display text-xl text-silver-600">
+                    {driver.position ?? index + 1}
+                  </p>
+                  <div className="flex-1">
+                    <p className="font-display text-lg uppercase text-accent-white">{driver.name}</p>
+                    <p className="text-sm text-silver-400">{driver.team_name}</p>
+                  </div>
+                  <p className="font-display text-lg text-accent-amber">{driver.points} pts</p>
                 </div>
               ))}
             </div>
           </div>
 
-          <div className="rounded-md border border-carbon-700 bg-carbon-800 p-4">
-            <h3 className="font-display text-2xl text-silver-100">Constructors</h3>
-            <div className="mt-3 space-y-2">
+          <div>
+            <p className="mb-3 font-body text-xs uppercase tracking-widest text-silver-400">
+              Constructors Championship
+            </p>
+            <div className="space-y-2">
               {data.top3_teams.map((team, index) => (
-                <div key={team.slug} className="rounded bg-carbon-900 p-3">
-                  <p className="font-display text-lg text-accent-amber">P{team.standing_position ?? index + 1}</p>
-                  <p className="text-silver-100">{team.name}</p>
-                  <p className="text-silver-400">{team.nationality}</p>
-                  <p className="text-silver-200">{team.points} pts</p>
+                <div
+                  key={team.slug}
+                  className="flex items-center rounded-xl bg-carbon-900 px-4 py-3"
+                  style={index === 0 ? { borderLeft: `4px solid ${team.color}` } : { borderLeft: '4px solid transparent' }}
+                >
+                  <p className="w-8 font-display text-xl text-silver-600">
+                    {team.standing_position ?? index + 1}
+                  </p>
+                  <div className="flex-1">
+                    <p className="font-display text-lg uppercase text-accent-white">{team.name}</p>
+                    <p className="text-sm text-silver-400">{team.nationality}</p>
+                  </div>
+                  <p className="font-display text-lg text-accent-amber">{team.points} pts</p>
                 </div>
               ))}
             </div>
@@ -102,13 +186,26 @@ export default function Dashboard() {
       </section>
 
       <section>
-        <h2 className="font-display text-3xl text-accent-amber">News</h2>
-        <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mb-4 flex items-center justify-between">
+          <p className="font-body text-xs uppercase tracking-widest text-silver-400">
+            Latest News
+          </p>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {data.news.slice(0, 4).map((item) => (
-            <article key={item.headline} className="rounded-xl bg-carbon-800 p-4">
-              <p className="font-display text-xl text-silver-100">{item.headline}</p>
-              <p className="mt-2 text-silver-400">{item.category}</p>
-            </article>
+            <a
+              href={item.link}
+              target="_blank"
+              rel="noopener noreferrer"
+              key={item.headline}
+            >
+              <article className="rounded-xl bg-carbon-900 p-4 transition-opacity hover:opacity-80">
+                <p className="mb-2 font-body text-xs uppercase tracking-widest text-accent-amber">
+                  {item.category}
+                </p>
+                <p className="font-display text-lg uppercase text-accent-white">{item.headline}</p>
+              </article>
+            </a>
           ))}
         </div>
       </section>

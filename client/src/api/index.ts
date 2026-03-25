@@ -74,6 +74,7 @@ export interface Race {
 export interface NewsItem {
   headline: string
   category: string
+  link: string
 }
 
 export interface PodiumEntry {

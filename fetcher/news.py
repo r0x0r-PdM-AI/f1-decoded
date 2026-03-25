@@ -33,6 +33,7 @@ def fetch_news() -> None:
                         "headline": entry.get("title", "").strip(),
                         "category": feed["source"],
                         "published": entry.get("published_parsed"),
+                        "link": entry.get("link", ""),
                     }
                 )
         except Exception:
@@ -47,7 +48,7 @@ def fetch_news() -> None:
     )
 
     top_news = [
-        {"headline": entry["headline"], "category": entry["category"]}
+        {"headline": entry["headline"], "category": entry["category"], "link": entry["link"]}
         for entry in merged_entries[:4]
     ]
 
