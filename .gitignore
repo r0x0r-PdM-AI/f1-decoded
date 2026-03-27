@@ -13,3 +13,5 @@ f1.db
 
 __pycache__
 __pycache__/
+
+.flaskenv
