@@ -27,7 +27,7 @@
 | 7     | Polish + Content Pass            | ✅ Complete |                                                           |
 | 8     | React Frontend                   | ✅ Complete |                                                           |
 | 9     | React UI Polish + Content Wiring | ✅ Complete | UI fidelity restore, Ticker, news wiring, date formatting |
-| 10    | Deployment                       | To Do       |                                                           |
+| 10    | Deployment                       | ✅ Complete | Flask on Render, React on Vercel — both live              |
 | 11    | User Accounts + Personalization  | Backlog     | Deferred — public-only site for now. Revisit as v2.       |
 
 ---
@@ -611,8 +611,9 @@ All routes converted from `render_template()` to `jsonify()`. Prefixed with `/ap
 | `/api/drivers/<driver_id>` | `driver_detail` | `{ driver, race_results }`                                            |
 | `/api/teams/<team_id>`     | `team_detail`   | `{ team, drivers, race_results }`                                     |
 | `/api/refresh`             | `refresh`       | Triggers manual Jolpica fetch                                         |
+| `/api/health`              | `health`        | `{ status: "ok" }` — used by Render health checks and React wake-up   |
 
-**CORS:** `flask-cors` added. `CORS(app)` enabled for all origins in development. Will be tightened in Stage 10 for production.
+**CORS:** `flask-cors` configured to read from `CORS_ORIGINS` env var. Defaults to `"*"` in development. Set to Vercel production URL in Render dashboard.
 
 **`section` parameter removed:** Previously passed to Jinja2 for nav highlighting. React derives active nav state from `useLocation()` — Flask has no involvement.
 
@@ -628,12 +629,13 @@ client/
 ├── vite.config.ts
 ├── tsconfig.json
 ├── package.json
+├── vercel.json           ← SPA rewrite rule — must live in client/ (Vercel root)
 └── src/
     ├── main.tsx              ← React entry point — imports index.css, mounts App
     ├── App.tsx               ← BrowserRouter + Layout + all Routes
     ├── index.css             ← Tailwind v4 @import + @theme token definitions
     ├── api/
-    │   └── index.ts          ← All fetch functions + TypeScript interfaces
+    │   └── index.ts          ← All fetch functions + TypeScript interfaces + BASE_URL
     ├── utils/
     │   └── formatDate.ts     ← Shared date formatting utility
     ├── components/
@@ -965,6 +967,120 @@ Applied on Finish column in Driver Detail and Team Detail race results tables.
 
 ---
 
+## Stage 10 — Deployment
+
+### Architecture
+
+Split deploy — Flask API and React frontend hosted independently, communicating over HTTP.
+
+```
+Browser
+  ├── https://f1-decoded.vercel.app        → Vercel (React/Vite static build)
+  └── https://f1-decoded-api.onrender.com  → Render (Flask + Gunicorn)
+                                                   │
+                                             SQLite (ephemeral disk)
+                                             APScheduler (--workers 1)
+                                             Jolpica API (outbound)
+```
+
+### Key Changes Made
+
+**Flask (backend)**
+
+| Change                            | File                | Why                                                               |
+| --------------------------------- | ------------------- | ----------------------------------------------------------------- |
+| `gunicorn` added                  | `requirements.txt`  | Render won't use Flask's dev server                               |
+| Dynamic `PORT` binding            | `app.py`            | Render injects `PORT` — hardcoding 5000 breaks deployment         |
+| `FLASK_DEBUG` env-driven          | `app.py`            | Debug mode must never reach production                            |
+| `.flaskenv` untracked             | `.gitignore`        | Local-only config — not for production                            |
+| `.flaskenv.example` committed     | `.flaskenv.example` | Documents required local env vars for new developers              |
+| CORS reads `CORS_ORIGINS` env var | `app.py`            | Tighten from `*` to Vercel URL in production without code change  |
+| `bootstrap_if_needed()`           | `app.py`            | Render's ephemeral disk — DB must be seeded on every fresh deploy |
+| `/api/health` endpoint            | `app.py`            | Render health checks + React wake-up ping on cold start           |
+
+**React (frontend)**
+
+| Change                    | File                      | Why                                                                                 |
+| ------------------------- | ------------------------- | ----------------------------------------------------------------------------------- |
+| `VITE_API_URL` env var    | `client/src/api/index.ts` | `BASE_URL` baked at build time — must point to Render in production                 |
+| `vercel.json` SPA rewrite | `client/vercel.json`      | Direct URL navigation returns 404 without it — must live in `client/` not repo root |
+
+### Bootstrap Guard Logic
+
+On every startup, `bootstrap_if_needed()` runs before the scheduler:
+
+```
+Check drivers table row count
+  └── Count > 0 → DB already seeded → skip
+  └── Count = 0 (or table missing) → create_tables() → seed() → fetch_all()
+```
+
+Blocking startup chosen over background thread — ensures every request gets real data, not empty responses.
+
+### Gunicorn Start Command
+
+```
+gunicorn app:app --workers 1 --bind 0.0.0.0:$PORT
+```
+
+`--workers 1` is non-negotiable — multiple workers spawn multiple APScheduler instances, causing duplicate Jolpica fetches and concurrent SQLite writes.
+
+### Environment Variables
+
+**Render**
+
+| Variable       | Value                           |
+| -------------- | ------------------------------- |
+| `FLASK_DEBUG`  | `0`                             |
+| `CORS_ORIGINS` | `https://f1-decoded.vercel.app` |
+
+**Vercel**
+
+| Variable       | Value                                 |
+| -------------- | ------------------------------------- |
+| `VITE_API_URL` | `https://f1-decoded-api.onrender.com` |
+
+### Render Cold Start Behaviour
+
+Render free tier spins down after ~15 minutes of inactivity. First request after spin-down takes 30–60 seconds. The DB persists between cold starts on the same deployment — bootstrap guard only triggers on fresh deploys, not cold starts.
+
+### Git Branching Strategy
+
+- `main` — production branch, watched by Render and Vercel, auto-deploys on push
+- `dev` — active development branch, all new work starts here
+- Hotfixes blocking production may be applied directly to `main` and synced back to `dev`
+
+### Stage 10 — Completion Notes
+
+**New concepts introduced in Stage 10:**
+
+- Gunicorn — production WSGI server; `gunicorn app:app` syntax; `--workers` flag
+- WSGI — standard interface between Python web apps and HTTP servers
+- `PORT` env var — cloud hosts inject port dynamically; apps must bind to it
+- CORS in production — tighten from `*` to specific origin once frontend URL is known
+- APScheduler + multi-worker risk — multiple workers = multiple schedulers; `--workers 1` is the guard
+- Celery + Redis — the proper production solution for background jobs (understood, deferred)
+- SQLite ephemeral disk — fresh deploy wipes the DB; startup bootstrap guard is the fix
+- Blocking vs background seeding — blocking chosen for data consistency on first request
+- `VITE_API_URL` — Vite env vars prefixed `VITE_` are baked into the JS bundle at build time, not runtime
+- `vercel.json` SPA rewrite — required for direct URL navigation on Vercel; must live in Vercel root directory
+- Split deploy architecture — two separate hosting services, one repo, communicate over HTTP
+- `dev` / `main` branching strategy — `main` = production, `dev` = active work, merge when ready
+- Render cold start — free tier spins down on inactivity; `/api/health` ping on React mount mitigates perceived latency
+- Git author email — must match GitHub account for Vercel deployment verification
+
+**Key decisions made during Stage 10:**
+
+- Blocking startup seed guard chosen over background thread — data consistency on first request
+- `--workers 1` constraint documented in README and SPEC — must not be changed without replacing APScheduler
+- `.flaskenv` untracked — local config stays local; `.flaskenv.example` documents the pattern
+- `vercel.json` placed in `client/` not repo root — Vercel root directory is `client/`, not repo root
+- CORS tightened to Vercel URL after both services confirmed live
+
+**React comfort at Stage 10 close:** 3 / 5
+
+---
+
 ## Visual Identity
 
 ### Design Direction
@@ -1019,11 +1135,11 @@ Tailwind compiles automatically as part of `npm run dev` via Vite. No separate t
 
 ---
 
-## Folder Structure (current — Stage 9)
+## Folder Structure (current — Stage 10)
 
 ```
 f1-decoded/
-├── app.py                        ← Flask JSON API — all /api/* routes, scheduler init, NEWS
+├── app.py                        ← Flask JSON API — all /api/* routes, scheduler init, bootstrap guard
 ├── db.py                         ← DB connection, create_tables(), all query functions
 ├── seed.py                       ← One-time bootstrap — seeds drivers, teams, driver_team_seasons
 ├── f1_data.py                    ← Seed-only data source — used by seed.py only, not runtime app
@@ -1041,12 +1157,13 @@ f1-decoded/
 │   ├── vite.config.ts
 │   ├── tsconfig.json
 │   ├── package.json
+│   ├── vercel.json               ← SPA rewrite rule — lives here because client/ is Vercel root
 │   └── src/
 │       ├── main.tsx
 │       ├── App.tsx
 │       ├── index.css             ← Tailwind v4 @import + @theme tokens
 │       ├── api/
-│       │   └── index.ts          ← TypeScript interfaces + all fetch functions + BASE_URL export
+│       │   └── index.ts          ← TypeScript interfaces + all fetch functions + BASE_URL (VITE_API_URL)
 │       ├── utils/
 │       │   └── formatDate.ts     ← Shared date formatting utility
 │       ├── components/
@@ -1065,7 +1182,9 @@ f1-decoded/
 │           └── TeamDetail.tsx
 ├── f1.db                         ← SQLite database (gitignored)
 ├── requirements.txt
-├── .flaskenv                     ← FLASK_DEBUG=1 — committed to repo
+├── README.md                     ← Project documentation — added Stage 10
+├── .flaskenv                     ← Local only — gitignored. Copy from .flaskenv.example
+├── .flaskenv.example             ← Committed — documents required local env vars
 ├── start.sh                      ← Dev startup script — Flask + Vite in parallel
 └── .venv/                        ← gitignored
 ```
@@ -1093,6 +1212,13 @@ f1-decoded/
 | Ticker drag-from-position resume          | Resolved in Stage 9    | `requestAnimationFrame` + `useRef` — drag resumes from position, no restart                                                                            |
 | Ticker content wiring                     | Resolved in Stage 9    | `/api/ticker` endpoint — last race result, breaking news, next race snapshot                                                                           |
 | CIRCUIT_TIMEZONES location                | Resolved in Stage 9    | Extracted from `app.py` to `fetcher/circuit_timezones.py`                                                                                              |
+| CORS origin                               | Resolved in Stage 10   | Reads from `CORS_ORIGINS` env var — `*` locally, Vercel URL in Render dashboard                                                                        |
+| PORT binding                              | Resolved in Stage 10   | `os.environ.get("PORT", 5000)` — dynamic in production, fallback to 5000 locally                                                                       |
+| FLASK_DEBUG in production                 | Resolved in Stage 10   | `.flaskenv` untracked; `FLASK_DEBUG=0` set in Render dashboard                                                                                         |
+| SQLite on ephemeral disk                  | Resolved in Stage 10   | `bootstrap_if_needed()` in `app.py` — blocking startup seed + fetch on empty DB                                                                        |
+| APScheduler multi-worker risk             | Resolved in Stage 10   | `--workers 1` in Gunicorn start command — documented in README and SPEC                                                                                |
+| `VITE_API_URL`                            | Resolved in Stage 10   | Baked into React build at Vite compile time — set in Vercel dashboard                                                                                  |
+| `vercel.json` location                    | Resolved in Stage 10   | Must live in `client/` — that is the Vercel root directory, not the repo root                                                                          |
 | `schedule.timezone` column                | Deferred post-Stage 10 | Add IANA timezone string as a DB column to replace `CIRCUIT_TIMEZONES` lookup dict                                                                     |
 | Algorithmic slug derivation               | Deferred post-Stage 10 | Replace hardcoded `DRIVER_ID_MAP` / `CONSTRUCTOR_ID_MAP` with DB-backed change detection on ingestion                                                  |
 | Seed data automation                      | Deferred post-Stage 10 | Replace `f1_data.py` + `seed.py` with programmatic bootstrap                                                                                           |
@@ -1100,6 +1226,8 @@ f1-decoded/
 | Smart race-aware scheduler                | Deferred post-Stage 10 | Replace hourly APScheduler interval with race-calendar-aware scheduler                                                                                 |
 | Sprint race results                       | Deferred post-Stage 10 | Six rounds per season have sprint races — requires schema additions and separate Jolpica endpoints                                                     |
 | Mid-season change admin tooling           | Deferred post-Stage 10 | Simple admin route or script to update `driver_team_seasons` when real mid-season changes occur                                                        |
+| Celery + Redis for background jobs        | Deferred post-Stage 10 | Replace APScheduler with Celery + Redis when scaling beyond single worker — proper separation of web server and task queue                             |
+| Admin console                             | Deferred post-Stage 10 | Protect `/api/refresh` behind auth; add scheduler status visibility; consider Flask-Admin or custom Blueprint under `/admin/` prefix                   |
 | Interface extension polish                | Backlog                | `TeamDriver extends Driver`, `TeamRaceResult extends DriverRaceResult` — cleaner but not blocking                                                      |
 | `Status` type constraint in Calendar.tsx  | Backlog                | Lookup objects currently `Record<string, string>` — could be constrained to `Record<Status, string>`                                                   |
 | My Dashboard / user accounts nav item     | Backlog                | Public-only site — no user accounts in current roadmap. Revisit as v2 in Stage 11 backlog.                                                             |
@@ -1107,4 +1235,4 @@ f1-decoded/
 
 ---
 
-_Last updated: Stage 9 complete — 25 March 2026_
+_Last updated: Stage 10 complete — 28 March 2026_
