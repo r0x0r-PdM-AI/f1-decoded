@@ -5,6 +5,8 @@ from datetime import date
 from datetime import datetime
 from zoneinfo import ZoneInfo
 from db import (
+    create_tables,
+    get_connection,
     get_driver_standings,
     get_constructor_standings,
     get_schedule,
@@ -22,12 +24,43 @@ from fetcher.circuit_timezones import CIRCUIT_TIMEZONES
 
 
 app = Flask(__name__)
-CORS(app)
+cors_origins = os.environ.get("CORS_ORIGINS", "*")
+CORS(app, origins=cors_origins)
+
+
+def bootstrap_if_needed():
+    from seed import seed
+    from fetcher.jolpica import fetch_all
+
+    conn = get_connection()
+    try:
+        try:
+            row = conn.execute("SELECT COUNT(*) AS count FROM drivers").fetchone()
+            driver_count = row["count"] if row is not None else 0
+        except Exception:
+            driver_count = 0
+    finally:
+        conn.close()
+
+    if driver_count == 0:
+        print("[bootstrap] No drivers found. Initializing database, seeding, and fetching data...")
+        create_tables()
+        seed()
+        fetch_all()
+        print("[bootstrap] Bootstrap complete.")
+
+
+bootstrap_if_needed()
 
 if os.environ.get("WERKZEUG_RUN_MAIN") in ("1", "true") or not app.debug:
     scheduler = init_scheduler()
     
 fetch_news()
+
+
+@app.route("/api/health")
+def health():
+    return jsonify(status="ok"), 200
 
 
 @app.route("/api/dashboard")
@@ -174,4 +207,6 @@ def api_ticker():
     return jsonify(items=items)
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    port = int(os.environ.get("PORT", 5000))
+    debug = os.environ.get("FLASK_DEBUG", "0").lower() == "1"
+    app.run(host="0.0.0.0", port=port, debug=debug)
