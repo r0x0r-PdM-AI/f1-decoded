@@ -1,189 +1,160 @@
-# F1 Decoded
+# 🏎️ F1 Decoded
 
-A public Formula 1 fan dashboard tracking championship standings, race results, upcoming race previews, and F1 news — built with a React frontend and a Flask JSON API backend.
+**A public Formula 1 fan dashboard: championship standings, race results, upcoming race previews and live F1 news, in one place with its own visual identity.**
 
-**Live:** [f1-decoded.vercel.app](https://f1-decoded.vercel.app) · **API:** [f1-decoded-api.onrender.com](https://f1-decoded-api.onrender.com)
+🔗 **Live app:** [f1-decoded.vercel.app](https://f1-decoded.vercel.app)
+🔌 **API:** [f1-decoded-api.onrender.com](https://f1-decoded-api.onrender.com) (health check at `/api/health`)
+
+> ⏳ The API runs on Render and may take a few seconds to wake up on the first visit.
+
+![F1 Decoded dashboard](docs/screenshots/dashboard.png)
+<!-- TODO(Rak): add screenshots to docs/screenshots/ — suggested: dashboard, driver detail, standings, calendar -->
+
+---
+
+## Why I built it
+
+F1 Decoded is the first project in my return to hands-on software development. I built it in **ten deliberate stages, adding one new technology per stage**, so each layer was understood before the next went on top: from a static Tailwind page, to a Flask app with a real data layer and SQLite, to a React + TypeScript single-page app with a split production deploy.
+
+The result is a real, live product, and a record of how a modern full-stack web app comes together piece by piece.
+
+<!-- TODO(Rak): add one or two lines in your own voice: why F1, and what you'd want a reader to take away -->
 
 ---
 
 ## Features
 
-- Championship standings — drivers and constructors
-- Race calendar with status indicators (past, next, upcoming)
-- Driver and team detail pages with race result history
-- Latest F1 news aggregated from RSS feeds
-- Live ticker — last race podium, breaking news, next race snapshot
+- **Dashboard** with a countdown to the next race, the top three drivers and teams, the last race result and the latest news
+- **Drivers' and Constructors' Championship standings**, with a tab to switch between the two
+- **Driver and team profiles**, each with season race results and podium highlights (P1 / P2 / P3)
+- **Race calendar** with past / next / upcoming status, and session times shown in your local time zone
+- **Live F1 news** aggregated from RSS feeds (Autosport, Motorsport.com, The Race, RaceFans, BBC Sport F1)
+- **Live ticker** (last race podium, breaking news, next race) built on `requestAnimationFrame`, with drag-to-scrub that resumes from where you let go
+- Responsive layout with a sticky nav that works on mobile
 
 ---
 
-## Tech Stack
+## Tech stack
 
-### Frontend
+| Layer | Technology |
+| --- | --- |
+| Frontend | React 19, TypeScript, Vite, React Router |
+| Styling | Tailwind CSS v4 (design tokens in an `@theme` block in `client/src/index.css`) |
+| Backend API | Python, Flask (pure JSON API), flask-cors, served with Gunicorn |
+| Database | SQLite |
+| Data ingestion | Jolpica F1 API via `requests`, refreshed every 60 minutes with APScheduler |
+| News | RSS aggregation with `feedparser` |
+| Hosting | Vercel (frontend), Render (API) |
 
-| Tool                  | Purpose                   |
-| --------------------- | ------------------------- |
-| React 18 + TypeScript | UI framework              |
-| Vite                  | Build tool and dev server |
-| Tailwind CSS v4       | Utility-first styling     |
-| React Router v6       | Client-side routing       |
-
-### Backend
-
-| Tool        | Purpose                                   |
-| ----------- | ----------------------------------------- |
-| Flask       | Python JSON API                           |
-| SQLite      | Database                                  |
-| APScheduler | Scheduled data refresh (every 60 minutes) |
-| Gunicorn    | Production WSGI server                    |
-| feedparser  | RSS news aggregation                      |
-
-### Data
-
-| Source                             | Purpose                             |
-| ---------------------------------- | ----------------------------------- |
-| [Jolpica API](https://jolpica.com) | F1 standings, results, and schedule |
-| RSS feeds                          | F1 news headlines                   |
-
----
-
-## Architecture
-
-Split deploy — Flask API and React frontend are hosted independently and communicate over HTTP.
+### Architecture
 
 ```
-Browser
-  ├── https://f1-decoded.vercel.app       → Vercel (React/Vite static build)
-  └── https://f1-decoded-api.onrender.com → Render (Flask + Gunicorn)
-                                                  │
-                                            SQLite (ephemeral disk)
-                                            APScheduler (1 worker)
-                                            Jolpica API (outbound)
+┌──────────────────────┐      HTTP / JSON       ┌───────────────────────────┐
+│  React + TS (Vite)   │ ─────────────────────▶ │  Flask API (Gunicorn)     │
+│  Vercel              │                        │  Render                   │
+└──────────────────────┘                        │   ├─ SQLite               │
+                                                │   ├─ APScheduler refresh ─┼──▶ Jolpica F1 API
+                                                │   └─ feedparser ──────────┼──▶ F1 news RSS feeds
+                                                └───────────────────────────┘
 ```
 
-**Key decisions:**
+**Key decisions**
 
-- Flask runs with `--workers 1` to prevent duplicate APScheduler instances
-- SQLite is seeded automatically on fresh deploys via a startup bootstrap guard
-- `VITE_API_URL` is baked into the React build at compile time via Vite's env var convention
-- CORS is restricted to the Vercel frontend URL in production
+- The API never calls Jolpica on a user request. A scheduled job pulls fresh data into SQLite every 60 minutes, and every page reads from there.
+- Render's disk is ephemeral, so `bootstrap_if_needed()` in `app.py` **seeds the database on every fresh deploy**.
+- Gunicorn runs with `--workers 1` so APScheduler never runs twice.
+- `VITE_API_URL` is baked into the React build at compile time.
+- CORS is restricted to the Vercel frontend in production via `CORS_ORIGINS`.
+- Vercel uses an SPA rewrite rule (`client/vercel.json`) so direct links to any page work.
+
+### API endpoints
+
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| GET | `/api/health` | Health check |
+| GET | `/api/dashboard` | Top 3 drivers, top 3 teams, next race, last race, news |
+| GET | `/api/standings` | Full driver and constructor standings |
+| GET | `/api/drivers` | All drivers for the current season |
+| GET | `/api/drivers/<driver_id>` | Driver detail and race results |
+| GET | `/api/teams` | All teams for the current season |
+| GET | `/api/teams/<team_id>` | Team detail, drivers and race results |
+| GET | `/api/calendar` | Full race schedule with status and time zone |
+| GET | `/api/ticker` | Ticker items: last race, news, next race |
+| GET | `/api/news` | Latest news headlines |
+| GET | `/api/refresh` | Manually trigger a data refresh from Jolpica |
 
 ---
 
-## API Endpoints
-
-| Method | Endpoint             | Description                                            |
-| ------ | -------------------- | ------------------------------------------------------ |
-| GET    | `/api/health`        | Health check                                           |
-| GET    | `/api/dashboard`     | Top 3 drivers, top 3 teams, next race, last race, news |
-| GET    | `/api/standings`     | Full driver and constructor standings                  |
-| GET    | `/api/drivers`       | All drivers for current season                         |
-| GET    | `/api/drivers/:slug` | Driver detail + race results                           |
-| GET    | `/api/teams`         | All teams for current season                           |
-| GET    | `/api/teams/:slug`   | Team detail + drivers + race results                   |
-| GET    | `/api/calendar`      | Full race schedule with status                         |
-| GET    | `/api/ticker`        | Ticker items — last race, news, next race              |
-| GET    | `/api/news`          | Latest news headlines                                  |
-| GET    | `/api/refresh`       | Manually trigger a data refresh from Jolpica           |
-
----
-
-## Local Development
+## Running it locally
 
 ### Prerequisites
 
 - Python 3.11+
-- Node.js 18+
+- Node.js 20.19+ (required by Vite 8) and npm
 - Git
 
-### Setup
-
-**1. Clone the repo**
+### 1. Clone
 
 ```bash
 git clone https://github.com/r0x0r-PdM-AI/f1-decoded.git
 cd f1-decoded
 ```
 
-**2. Backend setup**
+### 2. Backend (Flask API, repo root)
 
 ```bash
 python -m venv .venv
-source .venv/bin/activate
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
+cp .flaskenv.example .flaskenv   # then set FLASK_DEBUG=1 for local development
 ```
 
-**3. Create your local environment file**
-
-```bash
-cp .flaskenv.example .flaskenv
-```
-
-Edit `.flaskenv` and set:
-
-```
-FLASK_DEBUG=1
-```
-
-**4. Frontend setup**
+### 3. Frontend (React, in `client/`)
 
 ```bash
 cd client
 npm install
+cd ..
 ```
 
-**5. Run the app**
-
-From the project root:
+### 4. Run both
 
 ```bash
 ./start.sh
 ```
 
-This starts both Flask (port 5000) and the Vite dev server (port 5173) in parallel.
+This starts Flask on port 5000 and the Vite dev server on port 5173. Open `http://localhost:5173`.
 
-The React app is available at `http://localhost:5173`. The Flask API is available at `http://localhost:5000`.
+On first run the database is created and seeded automatically, so expect a short delay while data is fetched from the Jolpica API.
 
-> On first run, the database will be created and seeded automatically. Expect a short delay while data is fetched from the Jolpica API.
+### Environment variables
+
+| Variable | Where | Purpose |
+| --- | --- | --- |
+| `FLASK_DEBUG` | Backend (`.flaskenv`) | `1` for local development, `0` in production |
+| `CORS_ORIGINS` | Backend | Allowed frontend origin (`*` locally, the Vercel URL on Render) |
+| `VITE_API_URL` | Frontend | Base URL of the Flask API, baked into the build |
 
 ---
 
 ## Deployment
 
-| Service        | Platform | Branch |
-| -------------- | -------- | ------ |
-| React frontend | Vercel   | `main` |
-| Flask API      | Render   | `main` |
+| Service | Platform | Branch | Start / build |
+| --- | --- | --- | --- |
+| React frontend | Vercel (root directory `client/`) | `main` | `npm run build` |
+| Flask API | Render | `main` | `gunicorn app:app --workers 1 --bind 0.0.0.0:$PORT` |
 
-Both services auto-deploy on push to `main`.
-
-### Environment Variables
-
-**Render (Flask)**
-| Variable | Value |
-|---|---|
-| `FLASK_DEBUG` | `0` |
-| `CORS_ORIGINS` | `https://f1-decoded.vercel.app` |
-
-**Vercel (React)**
-| Variable | Value |
-|---|---|
-| `VITE_API_URL` | `https://f1-decoded-api.onrender.com` |
-
-### Render Start Command
-
-```
-gunicorn app:app --workers 1 --bind 0.0.0.0:$PORT
-```
+Both services deploy automatically on push to `main`.
 
 ---
 
-## Project Structure
+## Project structure
 
 ```
 f1-decoded/
-├── app.py                  ← Flask JSON API — all /api/* routes
-├── db.py                   ← SQLite connection and all query functions
-├── seed.py                 ← Static master data seed (drivers, teams)
+├── app.py                  ← Flask JSON API: all /api/* routes, CORS, bootstrap guard
+├── db.py                   ← SQLite connection and query functions
+├── seed.py                 ← Master data seed (drivers, teams)
 ├── f1_data.py              ← Seed-only data source
 ├── fetcher/
 │   ├── jolpica.py          ← Jolpica API client
@@ -192,16 +163,62 @@ f1-decoded/
 │   └── circuit_timezones.py
 ├── client/                 ← React frontend (Vite + TypeScript)
 │   ├── src/
-│   │   ├── api/index.ts    ← TypeScript interfaces + fetch functions
-│   │   ├── components/     ← Nav, Footer, Layout, Ticker
-│   │   └── pages/          ← Dashboard, Drivers, Teams, Standings, Calendar
+│   │   ├── api/index.ts    ← TypeScript interfaces and fetch functions
+│   │   ├── components/     ← Nav, Footer, Layout, PageHeader, Ticker
+│   │   ├── pages/          ← Dashboard, Drivers, Teams, Standings, Calendar, detail pages
+│   │   └── utils/          ← Shared date formatting
 │   └── vercel.json         ← SPA rewrite rule
+├── start.sh                ← Runs Flask and Vite together for local dev
 ├── requirements.txt
+├── SPEC.md                 ← Living developer reference: architecture, decisions, backlog
 └── .flaskenv.example       ← Copy to .flaskenv for local dev
 ```
 
 ---
 
-## Data Attribution
+## Data sources
 
-F1 data sourced from the [Jolpica API](https://jolpica.com), the successor to the Ergast Motor Racing API.
+- **[Jolpica F1 API](https://jolpica.com)**, the successor to the Ergast Motor Racing API, for standings, drivers, teams, race results and the calendar
+- **RSS feeds** from Autosport, Motorsport.com, The Race, RaceFans and BBC Sport F1 for news headlines
+
+F1 Decoded is an unofficial fan project and is not affiliated with Formula 1 or the FIA. News headlines link back to their original publishers.
+
+---
+
+## How it was built: the ten stages
+
+| Stage | Focus | New technology |
+| --- | --- | --- |
+| 1 | Visual shell | HTML, CSS, Tailwind |
+| 2 | Hardcoded content, multi-page site | (depth on the same stack) |
+| 3 | Interactivity: filter, search, toggle | Vanilla JavaScript |
+| 4 | Server-side templating | Python, Flask, Jinja2 |
+| 5 | Real data layer with scheduled refresh | Jolpica API, `requests`, APScheduler |
+| 6 | Database integration | SQLite, SQL |
+| 7 | Polish and content pass | (depth and polish) |
+| 8 | Frontend migrated to a single-page app | React, Vite, TypeScript |
+| 9 | UI fidelity, live news, ticker | `feedparser`, `requestAnimationFrame` |
+| 10 | Split production deploy | Vercel, Render, Gunicorn, env config |
+
+---
+
+## Status and roadmap
+
+**Status:** ✅ v1 complete and live. All ten stages shipped.
+
+**Next up** (full prioritised list in [`SPEC.md`](SPEC.md#backlog)):
+- Smarter news: carousel, category tags, relevance ranking and de-duplication
+- Driver photos and car images on cards
+- Sprint race results and practice / qualifying results in the ticker
+- Race-calendar-aware refresh scheduling in place of the hourly job
+- **v2:** user accounts, favourite drivers and teams, and a personalised dashboard
+
+---
+
+## License
+
+<!-- TODO(Rak): pick a license (e.g. MIT) or remove this section -->
+
+## Author
+
+**Rak** · <!-- TODO(Rak): GitHub / LinkedIn links -->
