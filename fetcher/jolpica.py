@@ -496,6 +496,10 @@ def fetch_all(season=None):
         if next_schedule:
             write_to_db(None, None, next_schedule, None, season=season + 1)
 
+        # Photos are looked up once per driver; later runs only check new drivers.
+        from fetcher.photos import update_driver_photos
+        update_driver_photos(season=season)
+
         if driver_standings:
             driver_path = os.path.join(DATA_DIR, "driver_standings.json")
             with open(driver_path, "w", encoding="utf-8") as f:

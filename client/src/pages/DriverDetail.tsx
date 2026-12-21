@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { fetchDriver } from '../api/index'
 import type { DriverDetailResponse } from '../api/index'
+import DriverPhoto, { PhotoCredit } from '../components/DriverPhoto'
 
 export default function DriverDetail() {
   const { driverId } = useParams<{ driverId: string }>()
@@ -33,14 +34,20 @@ export default function DriverDetail() {
         ← All Drivers
       </Link>
 
-      <div
-        className="mb-6 border-l-4 pl-4"
-        style={{ borderLeftColor: driver.color }}
-      >
-        <h1 className="font-display text-5xl text-accent-white">{driver.name}</h1>
-        <p className="mt-1 font-body text-sm text-silver-400">
-          #{driver.number} · {driver.nationality}
-        </p>
+      <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end">
+        <div className="w-40 shrink-0">
+          <DriverPhoto driver={driver} className="h-48 w-40" imgClassName="object-contain" />
+          <PhotoCredit driver={driver} />
+        </div>
+        <div
+          className="border-l-4 pl-4"
+          style={{ borderLeftColor: driver.color }}
+        >
+          <h1 className="font-display text-5xl text-accent-white">{driver.name}</h1>
+          <p className="mt-1 font-body text-sm text-silver-400">
+            #{driver.number} · {driver.nationality}
+          </p>
+        </div>
       </div>
 
       <section className="mb-6">

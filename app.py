@@ -33,6 +33,9 @@ def bootstrap_if_needed():
     from seed import seed
     from fetcher.jolpica import fetch_all
 
+    # Safe on an existing database: it only adds tables and columns that are missing.
+    create_tables()
+
     conn = get_connection()
     try:
         try:
@@ -44,8 +47,7 @@ def bootstrap_if_needed():
         conn.close()
 
     if driver_count == 0:
-        print("[bootstrap] No drivers found. Initializing database, seeding, and fetching data...")
-        create_tables()
+        print("[bootstrap] No drivers found. Seeding and fetching data...")
         seed()
         fetch_all()
         print("[bootstrap] Bootstrap complete.")

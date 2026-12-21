@@ -15,6 +15,12 @@ export interface Driver {
   position: number | null
   points: number
   wins: number
+  // Freely licensed photo from Wikimedia Commons, or null when none fits.
+  photo_url: string | null
+  photo_credit: string | null
+  photo_license: string | null
+  photo_license_url: string | null
+  photo_source_url: string | null
 }
 
 export interface TeamDriver {

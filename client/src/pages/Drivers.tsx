@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { fetchDrivers } from '../api/index'
 import type { Driver } from '../api/index'
 import PageHeader from '../components/PageHeader'
+import DriverPhoto from '../components/DriverPhoto'
 
 export default function Drivers() {
   const [drivers, setDrivers] = useState<Driver[]>([])
@@ -43,12 +44,18 @@ export default function Drivers() {
               <p className="text-sm text-silver-400">{driver.nationality}</p>
             </div>
 
-            <div className="flex w-14 shrink-0 items-center justify-center rounded bg-carbon-700 text-xs text-silver-600">
-              Photo
-            </div>
+            <DriverPhoto
+              driver={driver}
+              className="h-16 w-14 shrink-0"
+              imgClassName="object-cover object-top"
+            />
           </Link>
         ))}
       </div>
+      <p className="mt-6 text-xs text-silver-600">
+        Driver photos come from Wikimedia Commons under free licences. Each driver's page credits the photographer
+        and licence.
+      </p>
     </div>
   )
 }

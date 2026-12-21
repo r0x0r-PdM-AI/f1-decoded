@@ -356,7 +356,7 @@ Planned features and enhancements, in priority order.
 | 1   | News carousel                          | Replace static 4-card row with interactive carousel               |
 | 2   | News tag parsing                       | Parse and display category tags from RSS feeds                    |
 | 3   | News relevance ranking + deduplication | Smarter feed aggregation — score by recency + source weight       |
-| 4   | Driver photo on driver cards           | Source and display driver headshots                               |
+| 4   | ~~Driver photo on driver cards~~       | Done: Wikimedia Commons, free licences only, credited (`fetcher/photos.py`) |
 | 5   | Car photo on team cards                | Source and display car images                                     |
 | 6   | Ticker qualifying/practice results     | Add when Jolpica exposes practice/quali endpoints                 |
 | 7   | Ticker "breaking news" logic           | Smarter selection than `NEWS[0]`                                  |
