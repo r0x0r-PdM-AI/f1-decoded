@@ -29,7 +29,13 @@ def create_tables():
                 last_name TEXT,
                 code TEXT,
                 nationality TEXT,
-                number INTEGER
+                number INTEGER,
+                photo_url TEXT,
+                photo_credit TEXT,
+                photo_license TEXT,
+                photo_license_url TEXT,
+                photo_source_url TEXT,
+                photo_checked INTEGER NOT NULL DEFAULT 0
             );
 
             CREATE TABLE IF NOT EXISTS teams (
@@ -124,6 +130,33 @@ def create_tables():
             ON constructor_standings(season, team_id);
             """
         )
+        _add_missing_columns(conn)
+
+
+# Columns added after the first release. CREATE TABLE IF NOT EXISTS leaves an
+# existing table alone, so add these to databases made before them.
+_LATER_COLUMNS = {
+    "drivers": [
+        ("photo_url", "TEXT"),
+        ("photo_credit", "TEXT"),
+        ("photo_license", "TEXT"),
+        ("photo_license_url", "TEXT"),
+        ("photo_source_url", "TEXT"),
+        ("photo_checked", "INTEGER NOT NULL DEFAULT 0"),
+    ],
+}
+
+
+def _add_missing_columns(conn):
+    for table, columns in _LATER_COLUMNS.items():
+        existing = {row["name"] for row in conn.execute(f"PRAGMA table_info({table})").fetchall()}
+        for name, definition in columns:
+            if name not in existing:
+                conn.execute(f"ALTER TABLE {table} ADD COLUMN {name} {definition}")
+
+
+PHOTO_COLUMNS = """d.photo_url, d.photo_credit, d.photo_license,
+                   d.photo_license_url, d.photo_source_url"""
 
 
 def get_driver_standings(season=None):
@@ -196,6 +229,7 @@ def get_all_drivers(season=None):
             """
             SELECT d.slug, d.name, d.first_name, d.last_name,
                    d.code, d.nationality, d.number,
+                   """ + PHOTO_COLUMNS + """,
                    t.name as team_name, t.slug as team_slug, t.color
             FROM drivers d
             JOIN driver_team_seasons dts ON d.id = dts.driver_id
@@ -241,6 +275,7 @@ def get_driver_by_slug(slug, season=None):
             SELECT d.slug, d.name, d.first_name, d.last_name,
                                      d.code, d.nationality, d.number,
                                      ds.points, ds.wins, ds.position,
+                   """ + PHOTO_COLUMNS + """,
                    t.name as team_name, t.slug as team_slug, t.color
             FROM drivers d
             JOIN driver_team_seasons dts ON d.id = dts.driver_id

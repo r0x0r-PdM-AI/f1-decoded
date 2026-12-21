@@ -3,13 +3,21 @@ import { Link } from 'react-router-dom'
 import { fetchDrivers } from '../api/index'
 import type { Driver } from '../api/index'
 import PageHeader from '../components/PageHeader'
+import DriverPhoto from '../components/DriverPhoto'
 
 export default function Drivers() {
   const [drivers, setDrivers] = useState<Driver[]>([])
+  const [season, setSeason] = useState<number | null>(null)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    fetchDrivers().then(setDrivers).finally(() => setLoading(false))
+    fetchDrivers()
+      .then((data) => {
+        setDrivers(data.drivers)
+        setSeason(data.season)
+      })
+      .catch(() => setDrivers([]))
+      .finally(() => setLoading(false))
   }, [])
 
   if (loading) {
@@ -19,8 +27,6 @@ export default function Drivers() {
   if (drivers.length === 0) {
     return <div className="font-body text-silver-100">Failed to load drivers.</div>
   }
-
-  const season = String(new Date().getFullYear())
 
   return (
     <div className="py-8 font-body text-silver-100">
@@ -43,12 +49,18 @@ export default function Drivers() {
               <p className="text-sm text-silver-400">{driver.nationality}</p>
             </div>
 
-            <div className="flex w-14 shrink-0 items-center justify-center rounded bg-carbon-700 text-xs text-silver-600">
-              Photo
-            </div>
+            <DriverPhoto
+              driver={driver}
+              className="h-16 w-14 shrink-0"
+              imgClassName="object-cover object-top"
+            />
           </Link>
         ))}
       </div>
+      <p className="mt-6 text-xs text-silver-600">
+        Driver photos come from Wikimedia Commons under free licences. Each driver's page credits the photographer
+        and licence.
+      </p>
     </div>
   )
 }

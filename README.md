@@ -30,6 +30,7 @@ The result is a real, live product, and a record of how a modern full-stack web 
 - **Dashboard** with a countdown to the next race; between seasons it shows the champion, then two weeks after the finale looks ahead to next season's opener, the top three drivers and teams, the last race result and the latest news
 - **Drivers' and Constructors' Championship standings**, with a tab to switch between the two
 - **Driver and team profiles**, each with season race results and podium highlights (P1 / P2 / P3)
+- **Driver photos** from Wikimedia Commons, freely licensed only and credited on each driver's page
 - **Race calendar** with past / next / upcoming status, and session times shown in your local time zone
 - **Live F1 news** aggregated from RSS feeds (Autosport, Motorsport.com, The Race, RaceFans, BBC Sport F1)
 - **Live ticker** (last race podium, breaking news, next race) built on `requestAnimationFrame`, with drag-to-scrub that resumes from where you let go
@@ -163,13 +164,14 @@ f1-decoded/
 ├── f1_data.py              ← Seed-only data source
 ├── fetcher/
 │   ├── jolpica.py          ← Jolpica API client
+│   ├── photos.py           ← Driver photos and credits from Wikimedia Commons
 │   ├── scheduler.py        ← APScheduler setup
 │   ├── news.py             ← RSS news aggregation
 │   └── circuit_timezones.py
 ├── client/                 ← React frontend (Vite + TypeScript)
 │   ├── src/
 │   │   ├── api/index.ts    ← TypeScript interfaces and fetch functions
-│   │   ├── components/     ← Nav, Footer, Layout, PageHeader, Ticker
+│   │   ├── components/     ← Nav, Footer, Layout, PageHeader, Ticker, DriverPhoto
 │   │   ├── pages/          ← Dashboard, Drivers, Teams, Standings, Calendar, detail pages
 │   │   └── utils/          ← Shared date formatting
 │   └── vercel.json         ← SPA rewrite rule
@@ -185,6 +187,7 @@ f1-decoded/
 
 - **[Jolpica F1 API](https://jolpica.com)**, the successor to the Ergast Motor Racing API, for standings, drivers, teams, race results and the calendar
 - **RSS feeds** from Autosport, Motorsport.com, The Race, RaceFans and BBC Sport F1 for news headlines
+- **[Wikimedia Commons](https://commons.wikimedia.org)** for driver photos. Only freely licensed images (CC BY, CC BY-SA, CC0, UK Open Government Licence, public domain) are used, and each one is credited with its author and licence on the driver's page
 
 F1 Decoded is an unofficial fan project and is not affiliated with Formula 1 or the FIA. News headlines link back to their original publishers.
 
@@ -213,7 +216,7 @@ F1 Decoded is an unofficial fan project and is not affiliated with Formula 1 or 
 
 **Next up** (full prioritised list in [`SPEC.md`](SPEC.md#backlog)):
 - Smarter news: carousel, category tags, relevance ranking and de-duplication
-- Driver photos and car images on cards
+- Car images on team cards
 - Sprint race results and practice / qualifying results in the ticker
 - Race-calendar-aware refresh scheduling in place of the hourly job
 - **v2:** user accounts, favourite drivers and teams, and a personalised dashboard

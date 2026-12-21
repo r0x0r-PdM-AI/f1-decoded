@@ -33,6 +33,9 @@ def bootstrap_if_needed():
     from seed import seed
     from fetcher.jolpica import fetch_all
 
+    # Safe on an existing database: it only adds tables and columns that are missing.
+    create_tables()
+
     conn = get_connection()
     try:
         try:
@@ -44,8 +47,7 @@ def bootstrap_if_needed():
         conn.close()
 
     if driver_count == 0:
-        print("[bootstrap] No drivers found. Initializing database, seeding, and fetching data...")
-        create_tables()
+        print("[bootstrap] No drivers found. Seeding and fetching data...")
         seed()
         fetch_all()
         print("[bootstrap] Bootstrap complete.")
@@ -113,13 +115,13 @@ def api_news():
 @app.route("/api/drivers")
 def drivers_list():
     drivers = get_all_drivers()
-    return jsonify(drivers=drivers)
+    return jsonify(drivers=drivers, season=get_season())
 
 
 @app.route("/api/teams")
 def teams_list():
     teams = get_all_teams()
-    return jsonify(teams=teams)
+    return jsonify(teams=teams, season=get_season())
 
 
 @app.route("/api/standings")
@@ -129,6 +131,7 @@ def standings():
     return jsonify(
         driver_standings=driver_standings,
         constructor_standings=constructor_standings,
+        season=get_season(),
     )
 
 

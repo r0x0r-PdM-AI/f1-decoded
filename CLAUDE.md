@@ -53,6 +53,7 @@ gunicorn app:app --workers 1 --bind 0.0.0.0:$PORT
 
 ```
 Jolpica API ──▶ fetcher/jolpica.py (fetch_all, backfill_missing_rounds) ──▶ SQLite f1.db
+Wikimedia   ──▶ fetcher/photos.py (update_driver_photos, called by fetch_all) ──▶ drivers.photo_*
 RSS feeds   ──▶ fetcher/news.py (fetch_news) ──▶ in-memory NEWS list
                                      │
 APScheduler: runs both on startup, then every 60 min
@@ -74,7 +75,7 @@ React (client/src/api/index.ts) ──▶ pages + components render the UI
 
 Flask app, CORS and all `/api/*` routes. On import it:
 
-1. Runs `bootstrap_if_needed()` — if the `drivers` table is empty (or missing), calls `create_tables()`, `seed()` and `fetch_all()`. This is what makes Render's ephemeral disk work.
+1. Runs `bootstrap_if_needed()` — always calls `create_tables()` (which also adds any missing columns), then, if the `drivers` table is empty, `seed()` and `fetch_all()`. This is what makes Render's ephemeral disk work.
 2. Starts the scheduler via `init_scheduler()`, guarded by `WERKZEUG_RUN_MAIN in ("1", "true") or not app.debug` to avoid a double start under the debug reloader.
 3. Calls `fetch_news()` once.
 
@@ -98,7 +99,7 @@ Season selection. `get_season()` returns the active season (latest with a finish
 
 ### `db.py`
 
-SQLite connection (`get_connection()`, row factory) and all queries. `create_tables()` defines `drivers`, `teams`, `driver_team_seasons`, `driver_standings`, `constructor_standings`, `schedule`, `races`, `race_results`. Getter functions (`get_driver_standings`, `get_schedule`, `get_driver_by_slug`, `get_team_race_results`, …) take an optional `season`; when omitted they use `get_season()` from `config.py`.
+SQLite connection (`get_connection()`, row factory) and all queries. `create_tables()` defines `drivers` (including `photo_*` columns), `teams`, `driver_team_seasons`, `driver_standings`, `constructor_standings`, `schedule`, `races`, `race_results`. Getter functions (`get_driver_standings`, `get_schedule`, `get_driver_by_slug`, `get_team_race_results`, …) take an optional `season`; when omitted they use `get_season()` from `config.py`.
 
 ### `seed.py` + `f1_data.py`
 
@@ -111,8 +112,12 @@ Jolpica client (`BASE_URL = "https://api.jolpi.ca/ergast/f1"`).
 - `DRIVER_ID_MAP` / `CONSTRUCTOR_ID_MAP` normalise Jolpica IDs (`max_verstappen`, `rb`) to F1 Decoded slugs (`max-verstappen`, `racing-bulls`).
 - `fetch_driver_standings`, `fetch_constructor_standings`, `fetch_schedule`, `fetch_last_race_results`, `fetch_race_results_by_round` — fetch + transform; return `None`/`[]` on failure.
 - `write_to_db(...)` — upserts whatever data it is given into SQLite.
-- `fetch_all(season=None)` — runs the four fetches and `write_to_db`. Returns `True`/`False`. Calls `refresh_season()` first, so a new season is picked up on the hourly run.
+- `fetch_all(season=None)` — runs the four fetches and `write_to_db`, stores next season's calendar, then `update_driver_photos()` for drivers not yet checked. Returns `True`/`False`. Calls `refresh_season()` first, so a new season is picked up on the hourly run.
 - `backfill_missing_rounds()` — fetches results for past rounds missing from `races`.
+
+### `fetcher/photos.py`
+
+Driver photos from Wikimedia Commons. `update_driver_photos()` takes each driver's Wikipedia article from Jolpica's `/{season}/drivers.json`, looks up the article's lead image on English Wikipedia, then reads that file's licence, author and a 400px thumbnail from Commons. It keeps the photo only when `is_free_license()` accepts the licence (CC BY, CC BY-SA, CC0, UK OGL, public domain) and, where the licence needs one, there is an author to credit. Files missing on Commons (non-free images uploaded only to English Wikipedia) are skipped. Results go in the `drivers.photo_*` columns; `photo_checked` stops a driver being looked up again until the next deploy rebuilds the database. Errors are logged and leave drivers unchecked, so the next hourly run retries.
 
 ### `fetcher/news.py`
 
@@ -130,7 +135,7 @@ Jolpica client (`BASE_URL = "https://api.jolpi.ca/ergast/f1"`).
 
 - `api/index.ts` — `BASE_URL` (from `VITE_API_URL`, falls back to `http://127.0.0.1:5000`, plus `/api`), all TypeScript response interfaces, and one `fetch*` function per endpoint.
 - `App.tsx` — React Router routes: `/`, `/drivers`, `/drivers/:driverId`, `/teams`, `/teams/:teamId`, `/standings`, `/calendar`.
-- `components/` — `Layout`, `Nav` (active state via `useLocation().pathname.startsWith(to)`), `Footer`, `PageHeader`, `Ticker` (fetches `/ticker` itself; `requestAnimationFrame` scroll with drag-resume).
+- `components/` — `Layout`, `Nav` (active state via `useLocation().pathname.startsWith(to)`), `Footer`, `PageHeader`, `Ticker` (fetches `/ticker` itself; `requestAnimationFrame` scroll with drag-resume), `DriverPhoto` (photo or grey placeholder, also on load error) and `PhotoCredit` (author, licence and Commons link).
 - `pages/` — `Dashboard`, `Drivers`, `DriverDetail`, `Teams`, `TeamDetail`, `Standings` (drivers/constructors tab), `Calendar` (track time / my time toggle).
 - `utils/formatDate.ts` — shared `D Mon YYYY` formatter; parses as UTC to avoid date shifts.
 
@@ -174,6 +179,10 @@ Drivers and teams use hyphenated full-name slugs everywhere (DB, API, URLs): `ma
 **Automatic season** — `config.get_season()` returns the latest season with at least one finished race (checked against Jolpica at startup and again before every hourly `fetch_all()`). Through the winter the site stays on the season just ended and moves to the new one after its first race, without a restart. Jolpica URLs always name the season — never `/current/`, which flips to the new year on 1 January. Set `F1_SEASON` to pin a season. If Jolpica can't be reached, the last known season is kept (on a fresh database: the latest season in `races`, else `LINEUP_SEASON`).
 
 **New-season lineup comes from the feed** — `write_to_db()` adds any driver or team missing from the database, and each driver's `driver_team_seasons` row for the season, from the driver standings. `f1_data.py` only needs updating for display details: new teams arrive without a colour, car name or principal.
+
+**Photo credits are required** — every photo shown must show its credit (author, licence, link to the Commons file) somewhere the user can reach. Driver cards show it on hover and link to the driver page, which shows it in full. Don't add a photo source without its licence and author, and don't show `photo_url` without `PhotoCredit` nearby.
+
+**Schema additions need `_LATER_COLUMNS`** — `create_tables()` uses `CREATE TABLE IF NOT EXISTS`, which leaves an existing table alone. A new column also goes in `_LATER_COLUMNS` in `db.py`, so local databases get it via `ALTER TABLE`. `bootstrap_if_needed()` calls `create_tables()` on every start for this reason.
 
 **Legacy JSON writes** — `fetch_all()` still writes `data/*.json` files. Nothing reads them; SQLite is the only source of truth. `data/` is gitignored except `.gitkeep`.
 
