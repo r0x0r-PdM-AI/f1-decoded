@@ -137,6 +137,7 @@ On first run the database is created and seeded automatically, so expect a short
 | `FLASK_DEBUG` | Backend (`.flaskenv`) | `1` for local development, `0` in production |
 | `CORS_ORIGINS` | Backend | Allowed frontend origin (`*` locally, the Vercel URL on Render) |
 | `VITE_API_URL` | Frontend | Base URL of the Flask API, baked into the build |
+| `F1_SEASON` | Backend (optional) | Pins the season to show. Leave unset to use the latest season with a finished race |
 
 ---
 
