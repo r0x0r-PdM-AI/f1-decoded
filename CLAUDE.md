@@ -94,11 +94,11 @@ CORS origin comes from `CORS_ORIGINS` (defaults to `*`).
 
 ### `db.py`
 
-SQLite connection (`get_connection()`, row factory) and all queries. `create_tables()` defines `drivers`, `teams`, `driver_team_seasons`, `driver_standings`, `constructor_standings`, `schedule`, `races`, `race_results`. Getter functions (`get_driver_standings`, `get_schedule`, `get_driver_by_slug`, `get_team_race_results`, …) take a `season` argument that defaults to `2026`.
+SQLite connection (`get_connection()`, row factory) and all queries. `create_tables()` defines `drivers`, `teams`, `driver_team_seasons`, `driver_standings`, `constructor_standings`, `schedule`, `races`, `race_results`. Getter functions (`get_driver_standings`, `get_schedule`, `get_driver_by_slug`, `get_team_race_results`, …) take a `season` argument that defaults to `SEASON` from `config.py`.
 
 ### `seed.py` + `f1_data.py`
 
-`seed()` inserts teams, drivers and 2026 `driver_team_seasons` rows from the hardcoded `DRIVERS` / `TEAMS` in `f1_data.py`. `f1_data.py` is now **seed-only** — no route reads it.
+`seed()` inserts teams, drivers and `driver_team_seasons` rows for `SEASON` from the hardcoded `DRIVERS` / `TEAMS` in `f1_data.py`. `f1_data.py` is now **seed-only** — no route reads it.
 
 ### `fetcher/jolpica.py`
 
@@ -107,7 +107,7 @@ Jolpica client (`BASE_URL = "https://api.jolpi.ca/ergast/f1"`).
 - `DRIVER_ID_MAP` / `CONSTRUCTOR_ID_MAP` normalise Jolpica IDs (`max_verstappen`, `rb`) to F1 Decoded slugs (`max-verstappen`, `racing-bulls`).
 - `fetch_driver_standings`, `fetch_constructor_standings`, `fetch_schedule`, `fetch_last_race_results`, `fetch_race_results_by_round` — fetch + transform; return `None`/`[]` on failure.
 - `write_to_db(...)` — upserts whatever data it is given into SQLite.
-- `fetch_all(season=CURRENT_SEASON)` — runs the four fetches and `write_to_db`. Returns `True`/`False`.
+- `fetch_all(season=CURRENT_SEASON)` — runs the four fetches and `write_to_db`. Returns `True`/`False`. `CURRENT_SEASON` is `SEASON` from `config.py`.
 - `backfill_missing_rounds()` — fetches results for past rounds missing from `races`.
 
 ### `fetcher/news.py`
@@ -167,7 +167,7 @@ Drivers and teams use hyphenated full-name slugs everywhere (DB, API, URLs): `ma
 
 **Fetches run twice on a fresh start** — `bootstrap_if_needed()` calls `fetch_all()`, and `init_scheduler()` calls it again immediately. Harmless (upserts) but slows cold starts.
 
-**Season mismatch at year end** — `fetcher/jolpica.py` writes with `CURRENT_SEASON` (current UTC year), while `db.py` getters and `seed.py` default to `2026`. From 1 January 2027 new fetches are written under season 2027, but the API keeps reading 2026. Align these before the 2027 season.
+**One season setting** — `config.py` defines `SEASON` (env `F1_SEASON`, default `2026`). The fetcher, `db.py` getters and `seed.py` all use it, and Jolpica URLs name the season explicitly — never `/current/`, which flips to the new year on 1 January. Moving to a new season means updating the lineup in `f1_data.py` and then setting `F1_SEASON`.
 
 **Legacy JSON writes** — `fetch_all()` still writes `data/*.json` files. Nothing reads them; SQLite is the only source of truth. `data/` is gitignored except `.gitkeep`.
 

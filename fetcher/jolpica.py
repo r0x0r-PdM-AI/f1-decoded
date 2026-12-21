@@ -6,12 +6,15 @@ from datetime import datetime, timezone
 
 import requests
 
+from config import SEASON
 from db import get_connection
 
 # /ergast/f1 is a legacy-compatible path maintained by Jolpica.
 BASE_URL = "https://api.jolpi.ca/ergast/f1"
 DATA_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "data"))
-CURRENT_SEASON = datetime.now(timezone.utc).year
+# Fetch the configured season explicitly. "current" in Jolpica URLs flips to the
+# new year on 1 January, which would store next season's data under this one.
+CURRENT_SEASON = SEASON
 
 # Maps Jolpica driver IDs to F1 Decoded driver slugs.
 DRIVER_ID_MAP = {
@@ -322,9 +325,9 @@ def backfill_missing_rounds(season=CURRENT_SEASON):
         else:
             print(f"Warning: failed to backfill round {round_number}")
 
-def fetch_driver_standings():
+def fetch_driver_standings(season=CURRENT_SEASON):
     try:
-        response = requests.get(BASE_URL + "/current/driverStandings.json")
+        response = requests.get(f"{BASE_URL}/{season}/driverStandings.json")
         response.raise_for_status()
         data = response.json()
         standings = data["MRData"]["StandingsTable"]["StandingsLists"][0]["DriverStandings"]
@@ -349,9 +352,9 @@ def fetch_driver_standings():
         return []
 
 
-def fetch_constructor_standings():
+def fetch_constructor_standings(season=CURRENT_SEASON):
     try:
-        response = requests.get(BASE_URL + "/current/constructorStandings.json")
+        response = requests.get(f"{BASE_URL}/{season}/constructorStandings.json")
         response.raise_for_status()
         data = response.json()
         standings = data["MRData"]["StandingsTable"]["StandingsLists"][0]["ConstructorStandings"]
@@ -395,9 +398,9 @@ def fetch_schedule(season=CURRENT_SEASON):
         return []
 
 
-def fetch_last_race_results():
+def fetch_last_race_results(season=CURRENT_SEASON):
     try:
-        response = requests.get(BASE_URL + "/current/last/results.json")
+        response = requests.get(f"{BASE_URL}/{season}/last/results.json")
         response.raise_for_status()
         data = response.json()
         race = data["MRData"]["RaceTable"]["Races"][0]
@@ -411,10 +414,10 @@ def fetch_all(season=CURRENT_SEASON):
     try:
         os.makedirs(DATA_DIR, exist_ok=True)
 
-        driver_standings = fetch_driver_standings()
-        constructor_standings = fetch_constructor_standings()
+        driver_standings = fetch_driver_standings(season=season)
+        constructor_standings = fetch_constructor_standings(season=season)
         schedule = fetch_schedule(season=season)
-        last_race_results = fetch_last_race_results()
+        last_race_results = fetch_last_race_results(season=season)
 
         write_to_db(
             driver_standings,
