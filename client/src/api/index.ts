@@ -21,6 +21,8 @@ export interface Driver {
   photo_license: string | null
   photo_license_url: string | null
   photo_source_url: string | null
+  // False for a stand-in: in the standings, but not one of the team's two lineup drivers.
+  regular: boolean
 }
 
 export interface TeamDriver {
@@ -31,6 +33,7 @@ export interface TeamDriver {
   code: string
   nationality: string
   number: number
+  regular: boolean
 }
 
 export interface DriverRaceResult {
@@ -129,14 +132,18 @@ export interface StandingsResponse {
   season: number
 }
 
+// next_season is set from 14 days after the finale until the new season's first
+// race, while that season's lineup isn't confirmed yet.
 export interface DriversResponse {
   drivers: Driver[]
   season: number
+  next_season: number | null
 }
 
 export interface TeamsResponse {
   teams: Team[]
   season: number
+  next_season: number | null
 }
 
 export interface CalendarResponse {

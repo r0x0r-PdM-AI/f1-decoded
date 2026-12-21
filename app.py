@@ -108,6 +108,20 @@ def _next_season_view(schedule, today):
     opener = next((race for race in get_schedule(season) if race["date"] >= today), None)
     return {"season": season, "opener": opener}
 
+def _upcoming_season():
+    """The next season's year once the site has moved on to it, else None.
+
+    Uses the same rule as the dashboard: COMING_SOON_DELAY_DAYS after the
+    finale, until the new season's first race makes it the current season.
+    """
+    schedule = get_schedule()
+    today = date.today().isoformat()
+    if any(race["date"] >= today for race in schedule):
+        return None
+    view = _next_season_view(schedule, today)
+    return view["season"] if view else None
+
+
 @app.route("/api/news")
 def api_news():
     return jsonify(news=NEWS)
@@ -115,13 +129,13 @@ def api_news():
 @app.route("/api/drivers")
 def drivers_list():
     drivers = get_all_drivers()
-    return jsonify(drivers=drivers, season=get_season())
+    return jsonify(drivers=drivers, season=get_season(), next_season=_upcoming_season())
 
 
 @app.route("/api/teams")
 def teams_list():
     teams = get_all_teams()
-    return jsonify(teams=teams, season=get_season())
+    return jsonify(teams=teams, season=get_season(), next_season=_upcoming_season())
 
 
 @app.route("/api/standings")

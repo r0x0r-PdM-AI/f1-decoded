@@ -2,6 +2,8 @@
 
 import json
 import os
+import re
+import unicodedata
 from datetime import datetime, timezone
 
 import requests
@@ -41,6 +43,21 @@ DRIVER_ID_MAP = {
 	"arvid_lindblad": "arvid-lindblad",
 }
 
+def driver_slug(driver):
+    """F1 Decoded slug for a Jolpica Driver object.
+
+    Known drivers use DRIVER_ID_MAP. Anyone else (a new driver or a stand-in)
+    gets a hyphenated slug from their name, e.g. Rafael Câmara -> rafael-camara,
+    so their page links look like everyone else's.
+    """
+    driver_id = driver["driverId"]
+    if driver_id in DRIVER_ID_MAP:
+        return DRIVER_ID_MAP[driver_id]
+    name = f"{driver.get('givenName', '')} {driver.get('familyName', '')}".strip() or driver_id
+    ascii_name = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode("ascii")
+    return re.sub(r"[^a-z0-9]+", "-", ascii_name.lower()).strip("-") or driver_id.replace("_", "-")
+
+
 # Maps Jolpica constructor IDs to F1 Decoded team slugs.
 CONSTRUCTOR_ID_MAP = {
 	"mercedes": "mercedes",
@@ -69,12 +86,11 @@ POSITION_DISPLAY_MAP = {
 def _parse_race_results_payload(race):
     results = []
     for entry in race["Results"]:
-        driver_id_raw = entry["Driver"]["driverId"]
         constructor_id_raw = entry["Constructor"]["constructorId"]
         results.append({
             "position": int(entry["positionText"]) if entry["positionText"].isdigit() else None,
             "position_display": POSITION_DISPLAY_MAP.get(entry["positionText"], entry["positionText"]),
-            "driver_id": DRIVER_ID_MAP.get(driver_id_raw, driver_id_raw),
+            "driver_id": driver_slug(entry["Driver"]),
             "code": entry["Driver"]["code"],
             "first_name": entry["Driver"]["givenName"],
             "last_name": entry["Driver"]["familyName"],
@@ -390,11 +406,10 @@ def fetch_driver_standings(season=None):
         standings = data["MRData"]["StandingsTable"]["StandingsLists"][0]["DriverStandings"]
         result = []
         for entry in standings:
-            driver_id_raw = entry["Driver"]["driverId"]
             constructor_id_raw = entry["Constructors"][0]["constructorId"]
             result.append({
                 "position": int(entry["positionText"]) if entry["positionText"] != "-" else None,
-                "driver_id": DRIVER_ID_MAP.get(driver_id_raw, driver_id_raw),
+                "driver_id": driver_slug(entry["Driver"]),
                 "code": entry["Driver"]["code"],
                 "first_name": entry["Driver"]["givenName"],
                 "last_name": entry["Driver"]["familyName"],

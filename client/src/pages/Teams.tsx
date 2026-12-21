@@ -3,10 +3,12 @@ import { Link } from 'react-router-dom'
 import { fetchTeams } from '../api/index'
 import type { Team } from '../api/index'
 import PageHeader from '../components/PageHeader'
+import LineupNotice from '../components/LineupNotice'
 
 export default function Teams() {
   const [teams, setTeams] = useState<Team[]>([])
   const [season, setSeason] = useState<number | null>(null)
+  const [nextSeason, setNextSeason] = useState<number | null>(null)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
@@ -14,6 +16,7 @@ export default function Teams() {
       .then((data) => {
         setTeams(data.teams)
         setSeason(data.season)
+        setNextSeason(data.next_season)
       })
       .catch(() => setTeams([]))
       .finally(() => setLoading(false))
@@ -29,7 +32,8 @@ export default function Teams() {
 
   return (
     <div className="py-8 font-body text-silver-100">
-      <PageHeader title="Teams" subtitle={`${season} Season — Constructor Lineup`} />
+      <PageHeader title="Teams" subtitle={`${nextSeason ?? season} Season — Constructor Lineup`} />
+      {nextSeason && season ? <LineupNotice nextSeason={nextSeason} season={season} what="teams" /> : null}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {teams.map((team) => (
           <Link
