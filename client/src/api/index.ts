@@ -105,6 +105,7 @@ export interface DashboardResponse {
   top3_drivers: Driver[]
   top3_teams: Team[]
   next_race: Race | null
+  next_season_opener: Race | null
   last_race: LastRace | null
   news: NewsItem[]
 }

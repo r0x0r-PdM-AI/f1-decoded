@@ -83,7 +83,7 @@ CORS origin comes from `CORS_ORIGINS` (defaults to `*`).
 | Route | Returns |
 | --- | --- |
 | `/api/health` | `{ status: "ok" }` |
-| `/api/dashboard` | top 3 drivers/teams, next race, last race, news |
+| `/api/dashboard` | top 3 drivers/teams, next race, next season's opener (between seasons), last race, news |
 | `/api/standings` | driver and constructor standings |
 | `/api/drivers`, `/api/drivers/<slug>` | driver list; driver + race results (404 if unknown) |
 | `/api/teams`, `/api/teams/<slug>` | team list; team + drivers + race results (404 if unknown) |
@@ -111,7 +111,7 @@ Jolpica client (`BASE_URL = "https://api.jolpi.ca/ergast/f1"`).
 - `DRIVER_ID_MAP` / `CONSTRUCTOR_ID_MAP` normalise Jolpica IDs (`max_verstappen`, `rb`) to F1 Decoded slugs (`max-verstappen`, `racing-bulls`).
 - `fetch_driver_standings`, `fetch_constructor_standings`, `fetch_schedule`, `fetch_last_race_results`, `fetch_race_results_by_round` — fetch + transform; return `None`/`[]` on failure.
 - `write_to_db(...)` — upserts whatever data it is given into SQLite.
-- `fetch_all(season=CURRENT_SEASON)` — runs the four fetches and `write_to_db`. Returns `True`/`False`. Calls `refresh_season()` first, so a new season is picked up on the hourly run.
+- `fetch_all(season=None)` — runs the four fetches and `write_to_db`. Returns `True`/`False`. Calls `refresh_season()` first, so a new season is picked up on the hourly run.
 - `backfill_missing_rounds()` — fetches results for past rounds missing from `races`.
 
 ### `fetcher/news.py`

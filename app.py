@@ -18,6 +18,7 @@ from db import (
     get_driver_race_results,
     get_team_race_results,
 )
+from config import get_season
 from fetcher.news import NEWS, fetch_news
 from fetcher.scheduler import init_scheduler
 from fetcher.circuit_timezones import CIRCUIT_TIMEZONES
@@ -74,10 +75,18 @@ def api_dashboard():
     schedule = get_schedule()
     today = date.today().isoformat()
     next_race = next((race for race in schedule if race["date"] >= today), None)
+
+    # Between seasons: point the dashboard at next season's opener, if its calendar is known.
+    next_season_opener = None
+    if next_race is None:
+        next_schedule = get_schedule(get_season() + 1)
+        next_season_opener = next((race for race in next_schedule if race["date"] >= today), None)
+
     return jsonify(
         top3_drivers=top3_drivers,
         top3_teams=top3_teams,
         next_race=next_race,
+        next_season_opener=next_season_opener,
         last_race=last_race,
         news=NEWS,
     )

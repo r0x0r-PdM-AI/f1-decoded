@@ -8,8 +8,10 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(true)
   const intervalRef = useRef<number | null>(null)
   const [countdown, setCountdown] = useState<string>('')
-  const nextRaceDate = data?.next_race?.date
-  const nextRaceTimeUtc = data?.next_race?.time_utc
+  // Count down to the next race, or between seasons to next season's opener.
+  const upcomingRace = data?.next_race ?? data?.next_season_opener ?? null
+  const nextRaceDate = upcomingRace?.date
+  const nextRaceTimeUtc = upcomingRace?.time_utc
 
   useEffect(() => {
     fetchDashboard().then(setData).finally(() => setLoading(false))
@@ -62,7 +64,7 @@ export default function Dashboard() {
     <div className="py-8 font-body text-silver-100">
       <section className="mb-24 w-full rounded-xl border-l-4 border-accent-amber bg-carbon-900 p-8">
         <p className="font-body text-xs uppercase tracking-widest text-accent-amber">
-          Next Race
+          {data.next_race ? 'Next Race' : data.next_season_opener ? 'Season Opener' : data.last_race ? 'Next Season' : 'Next Race'}
         </p>
         {data.next_race ? (
           <>
@@ -83,6 +85,35 @@ export default function Dashboard() {
                 {countdown}
               </p>
             )}
+          </>
+        ) : data.next_season_opener ? (
+          <>
+            <p className="mt-1 font-display text-6xl uppercase text-accent-white">
+              The {data.next_season_opener.date.slice(0, 4)} Season Starts Soon
+            </p>
+            <h1 className="mt-2 font-display text-5xl uppercase text-accent-white">
+              {data.next_season_opener.race_name}
+            </h1>
+            <p className="mt-1 font-body text-sm text-silver-400">
+              Round {data.next_season_opener.round} · {data.next_season_opener.circuit_name} · {data.next_season_opener.locality} · {data.next_season_opener.country}
+            </p>
+            <p className="mt-3 font-body text-sm text-silver-400">
+              {formatDate(data.next_season_opener.date)}
+            </p>
+            {countdown && (
+              <p className="mt-2 font-display text-3xl text-accent-amber">
+                {countdown}
+              </p>
+            )}
+          </>
+        ) : data.last_race ? (
+          <>
+            <p className="mt-1 font-display text-6xl uppercase text-accent-white">
+              The {data.last_race.season + 1} Season Is Coming
+            </p>
+            <p className="mt-3 font-body text-sm text-silver-400">
+              Calendar to be announced
+            </p>
           </>
         ) : (
           <p className="mt-4 font-display text-2xl text-accent-amber">Season Complete</p>
