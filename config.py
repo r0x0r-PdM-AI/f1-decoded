@@ -19,6 +19,10 @@ JOLPICA_BASE_URL = "https://api.jolpi.ca/ergast/f1"
 # resort when Jolpica can't be reached and the database is empty.
 LINEUP_SEASON = 2026
 
+# Days after a season's final race before the dashboard stops showing the
+# finished season and starts looking ahead to the next one.
+COMING_SOON_DELAY_DAYS = int(os.environ.get("F1_COMING_SOON_DELAY_DAYS", "14"))
+
 _active_season = None
 
 

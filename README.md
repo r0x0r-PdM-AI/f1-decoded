@@ -27,7 +27,7 @@ The result is a real, live product, and a record of how a modern full-stack web 
 
 ## Features
 
-- **Dashboard** with a countdown to the next race (between seasons, to the next season's opener), the top three drivers and teams, the last race result and the latest news
+- **Dashboard** with a countdown to the next race; between seasons it shows the champion, then two weeks after the finale looks ahead to next season's opener, the top three drivers and teams, the last race result and the latest news
 - **Drivers' and Constructors' Championship standings**, with a tab to switch between the two
 - **Driver and team profiles**, each with season race results and podium highlights (P1 / P2 / P3)
 - **Race calendar** with past / next / upcoming status, and session times shown in your local time zone
@@ -138,6 +138,7 @@ On first run the database is created and seeded automatically, so expect a short
 | `CORS_ORIGINS` | Backend | Allowed frontend origin (`*` locally, the Vercel URL on Render) |
 | `VITE_API_URL` | Frontend | Base URL of the Flask API, baked into the build |
 | `F1_SEASON` | Backend (optional) | Pins the season to show. Leave unset to use the latest season with a finished race |
+| `F1_COMING_SOON_DELAY_DAYS` | Backend (optional) | Days after the final race before the dashboard looks ahead to next season; defaults to `14` |
 
 ---
 

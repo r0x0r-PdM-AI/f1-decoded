@@ -83,7 +83,7 @@ CORS origin comes from `CORS_ORIGINS` (defaults to `*`).
 | Route | Returns |
 | --- | --- |
 | `/api/health` | `{ status: "ok" }` |
-| `/api/dashboard` | top 3 drivers/teams, next race, next season's opener (between seasons), last race, news |
+| `/api/dashboard` | top 3 drivers/teams, next race, `next_season` (between seasons, after `COMING_SOON_DELAY_DAYS`), last race, news |
 | `/api/standings` | driver and constructor standings |
 | `/api/drivers`, `/api/drivers/<slug>` | driver list; driver + race results (404 if unknown) |
 | `/api/teams`, `/api/teams/<slug>` | team list; team + drivers + race results (404 if unknown) |
@@ -94,7 +94,7 @@ CORS origin comes from `CORS_ORIGINS` (defaults to `*`).
 
 ### `config.py`
 
-Season selection. `get_season()` returns the active season (latest with a finished race, or `F1_SEASON` if set); `refresh_season()` re-checks it. `LINEUP_SEASON` is the season `f1_data.py` describes.
+Season selection. `get_season()` returns the active season (latest with a finished race, or `F1_SEASON` if set); `refresh_season()` re-checks it. `LINEUP_SEASON` is the season `f1_data.py` describes. `COMING_SOON_DELAY_DAYS` (env `F1_COMING_SOON_DELAY_DAYS`, default 14) is how long after a season's final race the dashboard keeps showing the finished season before switching to the next season's opener or "Season Is Coming".
 
 ### `db.py`
 
