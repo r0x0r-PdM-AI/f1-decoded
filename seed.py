@@ -1,12 +1,12 @@
 """One-time database seeding script for F1 Decoded master data."""
 
-from config import SEASON
+from config import LINEUP_SEASON
 from db import get_connection
 from f1_data import DRIVERS, TEAMS
 
 
 def seed():
-    """Seed teams, drivers, and driver-team assignments for the configured season."""
+    """Seed teams, drivers, and driver-team assignments for the f1_data.py lineup."""
     conn = get_connection()
     try:
         conn.execute("BEGIN")
@@ -84,7 +84,7 @@ def seed():
                     round_to
                 ) VALUES (?, ?, ?, ?, ?)
                 """,
-                (driver_id, team_id, SEASON, 1, None),
+                (driver_id, team_id, LINEUP_SEASON, 1, None),
             )
 
         conn.commit()

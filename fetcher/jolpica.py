@@ -6,15 +6,14 @@ from datetime import datetime, timezone
 
 import requests
 
-from config import SEASON
+from config import JOLPICA_BASE_URL, get_season, refresh_season
 from db import get_connection
 
 # /ergast/f1 is a legacy-compatible path maintained by Jolpica.
-BASE_URL = "https://api.jolpi.ca/ergast/f1"
+BASE_URL = JOLPICA_BASE_URL
 DATA_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "data"))
-# Fetch the configured season explicitly. "current" in Jolpica URLs flips to the
-# new year on 1 January, which would store next season's data under this one.
-CURRENT_SEASON = SEASON
+# Every fetch names its season explicitly. Jolpica's "current" flips to the new
+# year on 1 January, long before the new season has any results.
 
 # Maps Jolpica driver IDs to F1 Decoded driver slugs.
 DRIVER_ID_MAP = {
@@ -97,10 +96,72 @@ def _parse_race_results_payload(race):
     }
 
 
-def write_to_db(driver_standings, constructor_standings, schedule, race_results_data, season=CURRENT_SEASON):
+def _ensure_team(conn, slug, name=None, nationality=None):
+    """Return the team's id, adding a minimal row for a team new to the lineup."""
+    row = conn.execute("SELECT id FROM teams WHERE slug = ?", (slug,)).fetchone()
+    if row is not None:
+        return row["id"]
+    conn.execute(
+        "INSERT INTO teams (slug, name, nationality) VALUES (?, ?, ?)",
+        (slug, name or slug.replace("-", " ").title(), nationality),
+    )
+    print(f"Added team '{slug}' from Jolpica (no colour or car details yet)")
+    return conn.execute("SELECT id FROM teams WHERE slug = ?", (slug,)).fetchone()["id"]
+
+
+def _ensure_driver_in_season(conn, entry, season):
+    """Return the driver's id, adding the driver and their team for this season if missing.
+
+    This lets a new season's lineup come from Jolpica's standings instead of f1_data.py.
+    """
+    row = conn.execute("SELECT id FROM drivers WHERE slug = ?", (entry["driver_id"],)).fetchone()
+    if row is None:
+        name = f"{entry.get('first_name', '')} {entry.get('last_name', '')}".strip() or entry["driver_id"]
+        number = entry.get("number")
+        conn.execute(
+            """
+            INSERT INTO drivers (slug, name, first_name, last_name, code, nationality, number)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                entry["driver_id"],
+                name,
+                entry.get("first_name"),
+                entry.get("last_name"),
+                entry.get("code"),
+                entry.get("nationality"),
+                int(number) if number and str(number).isdigit() else None,
+            ),
+        )
+        print(f"Added driver '{entry['driver_id']}' from Jolpica")
+        row = conn.execute("SELECT id FROM drivers WHERE slug = ?", (entry["driver_id"],)).fetchone()
+
+    driver_id = row["id"]
+    has_season = conn.execute(
+        "SELECT 1 FROM driver_team_seasons WHERE driver_id = ? AND season = ?",
+        (driver_id, season),
+    ).fetchone()
+    if has_season is None and entry.get("team_id"):
+        team_id = _ensure_team(conn, entry["team_id"])
+        conn.execute(
+            """
+            INSERT INTO driver_team_seasons (driver_id, team_id, season, round_from, round_to)
+            VALUES (?, ?, ?, 1, NULL)
+            """,
+            (driver_id, team_id, season),
+        )
+    return driver_id
+
+
+def write_to_db(driver_standings, constructor_standings, schedule, race_results_data, season=None):
+    season = season or get_season()
     conn = get_connection()
     try:
         conn.execute("BEGIN")
+
+        if constructor_standings:
+            for entry in constructor_standings:
+                _ensure_team(conn, entry["team_id"], entry.get("name"), entry.get("nationality"))
 
         if driver_standings:
             has_null_codes = conn.execute(
@@ -123,13 +184,7 @@ def write_to_db(driver_standings, constructor_standings, schedule, race_results_
                     )
 
             for entry in driver_standings:
-                driver_row = conn.execute(
-                    "SELECT id FROM drivers WHERE slug = ?",
-                    (entry["driver_id"],),
-                ).fetchone()
-                if driver_row is None:
-                    print(f"Warning: missing driver for standings slug '{entry['driver_id']}'")
-                    continue
+                driver_row = {"id": _ensure_driver_in_season(conn, entry, season)}
 
                 conn.execute(
                     """
@@ -293,7 +348,8 @@ def fetch_race_results_by_round(season, round):
         return None
 
 
-def backfill_missing_rounds(season=CURRENT_SEASON):
+def backfill_missing_rounds(season=None):
+    season = season or get_season()
     conn = get_connection()
     try:
         scheduled_rounds = conn.execute(
@@ -325,7 +381,8 @@ def backfill_missing_rounds(season=CURRENT_SEASON):
         else:
             print(f"Warning: failed to backfill round {round_number}")
 
-def fetch_driver_standings(season=CURRENT_SEASON):
+def fetch_driver_standings(season=None):
+    season = season or get_season()
     try:
         response = requests.get(f"{BASE_URL}/{season}/driverStandings.json")
         response.raise_for_status()
@@ -342,6 +399,7 @@ def fetch_driver_standings(season=CURRENT_SEASON):
                 "first_name": entry["Driver"]["givenName"],
                 "last_name": entry["Driver"]["familyName"],
                 "nationality": entry["Driver"]["nationality"],
+                "number": entry["Driver"].get("permanentNumber"),
                 "team_id": CONSTRUCTOR_ID_MAP.get(constructor_id_raw, constructor_id_raw),
                 "points": float(entry["points"]),
                 "wins": int(entry["wins"]),
@@ -352,7 +410,8 @@ def fetch_driver_standings(season=CURRENT_SEASON):
         return []
 
 
-def fetch_constructor_standings(season=CURRENT_SEASON):
+def fetch_constructor_standings(season=None):
+    season = season or get_season()
     try:
         response = requests.get(f"{BASE_URL}/{season}/constructorStandings.json")
         response.raise_for_status()
@@ -375,7 +434,8 @@ def fetch_constructor_standings(season=CURRENT_SEASON):
         return []
 
 
-def fetch_schedule(season=CURRENT_SEASON):
+def fetch_schedule(season=None):
+    season = season or get_season()
     try:
         response = requests.get(f"{BASE_URL}/{season}.json")
         response.raise_for_status()
@@ -398,7 +458,8 @@ def fetch_schedule(season=CURRENT_SEASON):
         return []
 
 
-def fetch_last_race_results(season=CURRENT_SEASON):
+def fetch_last_race_results(season=None):
+    season = season or get_season()
     try:
         response = requests.get(f"{BASE_URL}/{season}/last/results.json")
         response.raise_for_status()
@@ -410,7 +471,9 @@ def fetch_last_race_results(season=CURRENT_SEASON):
         return None
 
 
-def fetch_all(season=CURRENT_SEASON):
+def fetch_all(season=None):
+    # Re-check the active season so the site moves to a new season after its first race.
+    season = season or refresh_season()
     try:
         os.makedirs(DATA_DIR, exist_ok=True)
 

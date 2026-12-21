@@ -3,7 +3,7 @@
 import os
 import sqlite3
 
-from config import SEASON
+from config import get_season
 
 DB_PATH = os.path.abspath(os.path.join(os.path.dirname(__file__), "f1.db"))
 
@@ -126,7 +126,8 @@ def create_tables():
         )
 
 
-def get_driver_standings(season=SEASON):
+def get_driver_standings(season=None):
+    season = season or get_season()
     conn = get_connection()
     try:
         rows = conn.execute(
@@ -150,7 +151,8 @@ def get_driver_standings(season=SEASON):
         conn.close()
 
 
-def get_constructor_standings(season=SEASON):
+def get_constructor_standings(season=None):
+    season = season or get_season()
     conn = get_connection()
     try:
         rows = conn.execute(
@@ -169,7 +171,8 @@ def get_constructor_standings(season=SEASON):
         conn.close()
 
 
-def get_schedule(season=SEASON):
+def get_schedule(season=None):
+    season = season or get_season()
     conn = get_connection()
     try:
         rows = conn.execute(
@@ -185,7 +188,8 @@ def get_schedule(season=SEASON):
         conn.close()
 
 
-def get_all_drivers(season=SEASON):
+def get_all_drivers(season=None):
+    season = season or get_season()
     conn = get_connection()
     try:
         rows = conn.execute(
@@ -209,7 +213,8 @@ def get_all_drivers(season=SEASON):
         conn.close()
 
 
-def get_all_teams(season=SEASON):
+def get_all_teams(season=None):
+    season = season or get_season()
     conn = get_connection()
     try:
         rows = conn.execute(
@@ -227,7 +232,8 @@ def get_all_teams(season=SEASON):
         conn.close()
 
 
-def get_driver_by_slug(slug, season=SEASON):
+def get_driver_by_slug(slug, season=None):
+    season = season or get_season()
     conn = get_connection()
     try:
         row = conn.execute(
@@ -252,7 +258,8 @@ def get_driver_by_slug(slug, season=SEASON):
         conn.close()
 
 
-def get_team_by_slug(slug, season=SEASON):
+def get_team_by_slug(slug, season=None):
+    season = season or get_season()
     conn = get_connection()
     try:
         team_row = conn.execute(
@@ -290,7 +297,8 @@ def get_team_by_slug(slug, season=SEASON):
         conn.close()
 
 
-def get_last_race_results(season=SEASON):
+def get_last_race_results(season=None):
+    season = season or get_season()
     conn = get_connection()
     try:
         latest_race = conn.execute(
@@ -371,7 +379,8 @@ def get_last_race_results(season=SEASON):
         conn.close()
 
 
-def get_driver_race_results(slug, season=SEASON):
+def get_driver_race_results(slug, season=None):
+    season = season or get_season()
     conn = get_connection()
     try:
         driver_row = conn.execute(
@@ -409,7 +418,8 @@ def get_driver_race_results(slug, season=SEASON):
         conn.close()
 
 
-def get_team_race_results(slug, season=SEASON):
+def get_team_race_results(slug, season=None):
+    season = season or get_season()
     conn = get_connection()
     try:
         team_row = conn.execute(

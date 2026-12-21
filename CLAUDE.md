@@ -92,13 +92,17 @@ CORS origin comes from `CORS_ORIGINS` (defaults to `*`).
 | `/api/news` | top 4 news items |
 | `/api/refresh` | runs `fetch_all()`; 200 or 500 |
 
+### `config.py`
+
+Season selection. `get_season()` returns the active season (latest with a finished race, or `F1_SEASON` if set); `refresh_season()` re-checks it. `LINEUP_SEASON` is the season `f1_data.py` describes.
+
 ### `db.py`
 
-SQLite connection (`get_connection()`, row factory) and all queries. `create_tables()` defines `drivers`, `teams`, `driver_team_seasons`, `driver_standings`, `constructor_standings`, `schedule`, `races`, `race_results`. Getter functions (`get_driver_standings`, `get_schedule`, `get_driver_by_slug`, `get_team_race_results`, …) take a `season` argument that defaults to `SEASON` from `config.py`.
+SQLite connection (`get_connection()`, row factory) and all queries. `create_tables()` defines `drivers`, `teams`, `driver_team_seasons`, `driver_standings`, `constructor_standings`, `schedule`, `races`, `race_results`. Getter functions (`get_driver_standings`, `get_schedule`, `get_driver_by_slug`, `get_team_race_results`, …) take an optional `season`; when omitted they use `get_season()` from `config.py`.
 
 ### `seed.py` + `f1_data.py`
 
-`seed()` inserts teams, drivers and `driver_team_seasons` rows for `SEASON` from the hardcoded `DRIVERS` / `TEAMS` in `f1_data.py`. `f1_data.py` is now **seed-only** — no route reads it.
+`seed()` inserts teams, drivers and `driver_team_seasons` rows for `LINEUP_SEASON` (2026) from the hardcoded `DRIVERS` / `TEAMS` in `f1_data.py`. `f1_data.py` is now **seed-only** — no route reads it.
 
 ### `fetcher/jolpica.py`
 
@@ -107,7 +111,7 @@ Jolpica client (`BASE_URL = "https://api.jolpi.ca/ergast/f1"`).
 - `DRIVER_ID_MAP` / `CONSTRUCTOR_ID_MAP` normalise Jolpica IDs (`max_verstappen`, `rb`) to F1 Decoded slugs (`max-verstappen`, `racing-bulls`).
 - `fetch_driver_standings`, `fetch_constructor_standings`, `fetch_schedule`, `fetch_last_race_results`, `fetch_race_results_by_round` — fetch + transform; return `None`/`[]` on failure.
 - `write_to_db(...)` — upserts whatever data it is given into SQLite.
-- `fetch_all(season=CURRENT_SEASON)` — runs the four fetches and `write_to_db`. Returns `True`/`False`. `CURRENT_SEASON` is `SEASON` from `config.py`.
+- `fetch_all(season=CURRENT_SEASON)` — runs the four fetches and `write_to_db`. Returns `True`/`False`. Calls `refresh_season()` first, so a new season is picked up on the hourly run.
 - `backfill_missing_rounds()` — fetches results for past rounds missing from `races`.
 
 ### `fetcher/news.py`
@@ -167,7 +171,9 @@ Drivers and teams use hyphenated full-name slugs everywhere (DB, API, URLs): `ma
 
 **Fetches run twice on a fresh start** — `bootstrap_if_needed()` calls `fetch_all()`, and `init_scheduler()` calls it again immediately. Harmless (upserts) but slows cold starts.
 
-**One season setting** — `config.py` defines `SEASON` (env `F1_SEASON`, default `2026`). The fetcher, `db.py` getters and `seed.py` all use it, and Jolpica URLs name the season explicitly — never `/current/`, which flips to the new year on 1 January. Moving to a new season means updating the lineup in `f1_data.py` and then setting `F1_SEASON`.
+**Automatic season** — `config.get_season()` returns the latest season with at least one finished race (checked against Jolpica at startup and again before every hourly `fetch_all()`). Through the winter the site stays on the season just ended and moves to the new one after its first race, without a restart. Jolpica URLs always name the season — never `/current/`, which flips to the new year on 1 January. Set `F1_SEASON` to pin a season. If Jolpica can't be reached, the last known season is kept (on a fresh database: the latest season in `races`, else `LINEUP_SEASON`).
+
+**New-season lineup comes from the feed** — `write_to_db()` adds any driver or team missing from the database, and each driver's `driver_team_seasons` row for the season, from the driver standings. `f1_data.py` only needs updating for display details: new teams arrive without a colour, car name or principal.
 
 **Legacy JSON writes** — `fetch_all()` still writes `data/*.json` files. Nothing reads them; SQLite is the only source of truth. `data/` is gitignored except `.gitkeep`.
 
