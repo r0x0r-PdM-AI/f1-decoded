@@ -229,13 +229,16 @@ DRIVERS = [
     },
 ]
 
+# Team principals are maintained by hand (Jolpica has no principal data).
+# Last checked 21 Dec 2026. Known upcoming change: Jonathan Wheatley takes over
+# at Aston Martin from January 2027.
 TEAMS = [
     {
         "id": "red-bull",
         "name": "Red Bull",
         "nationality": "Austrian",
         "car_name": "RB22",
-        "principal": "Christian Horner",
+        "principal": "Laurent Mekies",
         "color": "#3671C6",
         "driver_ids": ["max-verstappen", "isack-hadjar"],
         "points": 117,
@@ -246,7 +249,7 @@ TEAMS = [
         "name": "Ferrari",
         "nationality": "Italian",
         "car_name": "SF-26",
-        "principal": "Fred Vasseur",
+        "principal": "Benedetto Vigna (interim)",
         "color": "#E8002D",
         "driver_ids": ["charles-leclerc", "lewis-hamilton"],
         "points": 148,
@@ -279,7 +282,7 @@ TEAMS = [
         "name": "Aston Martin",
         "nationality": "British",
         "car_name": "AMR26",
-        "principal": "Adrian Newey",
+        "principal": "Adrian Newey (interim)",
         "color": "#229971",
         "driver_ids": ["fernando-alonso", "lance-stroll"],
         "points": 45,
@@ -290,7 +293,7 @@ TEAMS = [
         "name": "Alpine",
         "nationality": "French",
         "car_name": "A526",
-        "principal": "Oliver Oakes",
+        "principal": "Flavio Briatore",
         "color": "#FF87BC",
         "driver_ids": ["pierre-gasly", "franco-colapinto"],
         "points": 26,
@@ -334,7 +337,7 @@ TEAMS = [
         "name": "Audi",
         "nationality": "German",
         "car_name": "R26",
-        "principal": "Jonathan Wheatley",
+        "principal": "Mattia Binotto",
         "color": "#8C8C8C",
         "driver_ids": ["nico-hulkenberg", "gabriel-bortoleto"],
         "points": 15,
@@ -345,7 +348,7 @@ TEAMS = [
         "name": "Cadillac",
         "nationality": "American",
         "car_name": "MAC-26",
-        "principal": "Graeme Lowdon",
+        "principal": "Marcin Budkowski",
         "color": "#2A2A3E",
         "driver_ids": ["valtteri-bottas", "sergio-perez"],
         "points": 0,
