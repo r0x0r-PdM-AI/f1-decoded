@@ -4,9 +4,6 @@ node_modules/
 
 .vscode/
 
-data/*
-!data/.gitkeep
-
 .env
 
 f1.db
