@@ -1,10 +1,7 @@
-"""Jolpica API client for F1 Decoded. Fetches and caches F1 data locally as JSON."""
+"""Jolpica API client for F1 Decoded. Fetches F1 data and writes it to SQLite."""
 
-import json
-import os
 import re
 import unicodedata
-from datetime import datetime, timezone
 
 import requests
 
@@ -13,7 +10,6 @@ from db import get_connection
 
 # /ergast/f1 is a legacy-compatible path maintained by Jolpica.
 BASE_URL = JOLPICA_BASE_URL
-DATA_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "data"))
 # Every fetch names its season explicitly. Jolpica's "current" flips to the new
 # year on 1 January, long before the new season has any results.
 
@@ -490,8 +486,6 @@ def fetch_all(season=None):
     # Re-check the active season so the site moves to a new season after its first race.
     season = season or refresh_season()
     try:
-        os.makedirs(DATA_DIR, exist_ok=True)
-
         driver_standings = fetch_driver_standings(season=season)
         constructor_standings = fetch_constructor_standings(season=season)
         schedule = fetch_schedule(season=season)
@@ -514,43 +508,6 @@ def fetch_all(season=None):
         # Photos are looked up once per driver; later runs only check new drivers.
         from fetcher.photos import update_driver_photos
         update_driver_photos(season=season)
-
-        if driver_standings:
-            driver_path = os.path.join(DATA_DIR, "driver_standings.json")
-            with open(driver_path, "w", encoding="utf-8") as f:
-                json.dump(driver_standings, f, indent=2, ensure_ascii=False)
-            print(f"Wrote {driver_path}")
-        else:
-            print("Skipped driver_standings.json (no data)")
-
-        if constructor_standings:
-            constructor_path = os.path.join(DATA_DIR, "constructor_standings.json")
-            with open(constructor_path, "w", encoding="utf-8") as f:
-                json.dump(constructor_standings, f, indent=2, ensure_ascii=False)
-            print(f"Wrote {constructor_path}")
-        else:
-            print("Skipped constructor_standings.json (no data)")
-
-        if schedule:
-            schedule_path = os.path.join(DATA_DIR, "schedule.json")
-            with open(schedule_path, "w", encoding="utf-8") as f:
-                json.dump(schedule, f, indent=2, ensure_ascii=False)
-            print(f"Wrote {schedule_path}")
-        else:
-            print("Skipped schedule.json (no data)")
-
-        if last_race_results:
-            last_race_path = os.path.join(DATA_DIR, "last_race_results.json")
-            with open(last_race_path, "w", encoding="utf-8") as f:
-                json.dump(last_race_results, f, indent=2, ensure_ascii=False)
-            print(f"Wrote {last_race_path}")
-        else:
-            print("Skipped last_race_results.json (no data)")
-
-        last_updated_path = os.path.join(DATA_DIR, "last_updated.json")
-        with open(last_updated_path, "w", encoding="utf-8") as f:
-            json.dump({"timestamp": datetime.now(timezone.utc).isoformat()}, f, indent=2, ensure_ascii=False)
-        print(f"Wrote {last_updated_path}")
 
         return True
     except Exception as e:

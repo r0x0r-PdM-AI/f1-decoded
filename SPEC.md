@@ -304,8 +304,6 @@ f1-decoded/
 │   ├── scheduler.py              ← APScheduler setup
 │   ├── news.py                   ← RSS aggregation
 │   └── circuit_timezones.py      ← IANA timezone map
-├── data/                         ← JSON debug fallback (gitignored)
-│   └── .gitkeep
 ├── static/                       ← Reserved for future static assets
 ├── client/                       ← React frontend (Vite + TypeScript)
 │   ├── index.html

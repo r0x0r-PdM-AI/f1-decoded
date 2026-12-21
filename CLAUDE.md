@@ -190,11 +190,7 @@ Drivers and teams use hyphenated full-name slugs everywhere (DB, API, URLs): `ma
 
 **Schema additions need `_LATER_COLUMNS`** — `create_tables()` uses `CREATE TABLE IF NOT EXISTS`, which leaves an existing table alone. A new column also goes in `_LATER_COLUMNS` in `db.py`, so local databases get it via `ALTER TABLE`. `bootstrap_if_needed()` calls `create_tables()` on every start for this reason.
 
-**Legacy JSON writes** — `fetch_all()` still writes `data/*.json` files. Nothing reads them; SQLite is the only source of truth. `data/` is gitignored except `.gitkeep`.
-
 **`position` nullable in standings** — Jolpica omits `position` for non-classified drivers. `positionText` is used instead, with `"-"` mapped to `None`.
-
-**`ensure_ascii=False`** — on all `json.dump()` calls, to keep characters like Hülkenberg's `ü` and Pérez's `é` intact.
 
 **`race.copy()` before mutating** — schedule rows are shared; copy before adding derived fields such as `status`.
 
