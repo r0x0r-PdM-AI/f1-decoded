@@ -8,17 +8,20 @@
 > ⏳ The API runs on Render and may take a few seconds to wake up on the first visit.
 
 ![F1 Decoded dashboard](docs/screenshots/dashboard.png)
-<!-- TODO(Rak): add screenshots to docs/screenshots/ — suggested: dashboard, driver detail, standings, calendar -->
+
+| Driver detail | Standings | Calendar |
+| --- | --- | --- |
+| ![Driver detail page](docs/screenshots/driver-detail.png) | ![Championship standings](docs/screenshots/standings.png) | ![Race calendar](docs/screenshots/calendar.png) |
 
 ---
 
 ## Why I built it
 
+Formula 1 has been close to my heart since childhood. When I thought about what to build with this new tool, AI, only one thing made it feel real to me: my love for extreme automotive and aerodynamic engineering, paired with the extreme digital engineering of AI.
+
 F1 Decoded is the first project in my return to hands-on software development. I built it in **ten deliberate stages, adding one new technology per stage**, so each layer was understood before the next went on top: from a static Tailwind page, to a Flask app with a real data layer and SQLite, to a React + TypeScript single-page app with a split production deploy.
 
 The result is a real, live product, and a record of how a modern full-stack web app comes together piece by piece.
-
-<!-- TODO(Rak): add one or two lines in your own voice: why F1, and what you'd want a reader to take away -->
 
 ---
 
@@ -217,7 +220,7 @@ F1 Decoded is an unofficial fan project and is not affiliated with Formula 1 or 
 
 ## License
 
-<!-- TODO(Rak): pick a license (e.g. MIT) or remove this section -->
+Released under the [MIT License](LICENSE).
 
 ## Author
 
