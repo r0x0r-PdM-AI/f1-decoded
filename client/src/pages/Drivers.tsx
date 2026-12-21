@@ -7,10 +7,17 @@ import DriverPhoto from '../components/DriverPhoto'
 
 export default function Drivers() {
   const [drivers, setDrivers] = useState<Driver[]>([])
+  const [season, setSeason] = useState<number | null>(null)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    fetchDrivers().then(setDrivers).finally(() => setLoading(false))
+    fetchDrivers()
+      .then((data) => {
+        setDrivers(data.drivers)
+        setSeason(data.season)
+      })
+      .catch(() => setDrivers([]))
+      .finally(() => setLoading(false))
   }, [])
 
   if (loading) {
@@ -20,8 +27,6 @@ export default function Drivers() {
   if (drivers.length === 0) {
     return <div className="font-body text-silver-100">Failed to load drivers.</div>
   }
-
-  const season = String(new Date().getFullYear())
 
   return (
     <div className="py-8 font-body text-silver-100">

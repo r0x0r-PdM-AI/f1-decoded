@@ -26,7 +26,7 @@ export default function Standings() {
     return <div className="font-body text-silver-100">Failed to load standings.</div>
   }
 
-  const season = String(new Date().getFullYear())
+  const season = data.season
 
   return (
     <div className="py-8 font-body text-silver-100">

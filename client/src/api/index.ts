@@ -125,6 +125,18 @@ export interface DashboardResponse {
 export interface StandingsResponse {
   driver_standings: Driver[]
   constructor_standings: Team[]
+  // The season the site is showing, which stays on the finished season over the winter.
+  season: number
+}
+
+export interface DriversResponse {
+  drivers: Driver[]
+  season: number
+}
+
+export interface TeamsResponse {
+  teams: Team[]
+  season: number
 }
 
 export interface CalendarResponse {
@@ -151,22 +163,20 @@ export async function fetchDashboard(): Promise<DashboardResponse> {
   return response.json()
 }
 
-export async function fetchDrivers(): Promise<Driver[]> {
+export async function fetchDrivers(): Promise<DriversResponse> {
   const response = await fetch(`${BASE_URL}/drivers`)
   if (!response.ok) {
     throw new Error(`Failed to fetch drivers: ${response.statusText}`)
   }
-  const data = await response.json()
-  return data.drivers
+  return response.json()
 }
 
-export async function fetchTeams(): Promise<Team[]> {
+export async function fetchTeams(): Promise<TeamsResponse> {
   const response = await fetch(`${BASE_URL}/teams`)
   if (!response.ok) {
     throw new Error(`Failed to fetch teams: ${response.statusText}`)
   }
-  const data = await response.json()
-  return data.teams
+  return response.json()
 }
 
 export async function fetchStandings(): Promise<StandingsResponse> {

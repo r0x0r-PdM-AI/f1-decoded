@@ -115,13 +115,13 @@ def api_news():
 @app.route("/api/drivers")
 def drivers_list():
     drivers = get_all_drivers()
-    return jsonify(drivers=drivers)
+    return jsonify(drivers=drivers, season=get_season())
 
 
 @app.route("/api/teams")
 def teams_list():
     teams = get_all_teams()
-    return jsonify(teams=teams)
+    return jsonify(teams=teams, season=get_season())
 
 
 @app.route("/api/standings")
@@ -131,6 +131,7 @@ def standings():
     return jsonify(
         driver_standings=driver_standings,
         constructor_standings=constructor_standings,
+        season=get_season(),
     )
 
 

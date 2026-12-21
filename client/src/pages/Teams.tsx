@@ -6,10 +6,17 @@ import PageHeader from '../components/PageHeader'
 
 export default function Teams() {
   const [teams, setTeams] = useState<Team[]>([])
+  const [season, setSeason] = useState<number | null>(null)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    fetchTeams().then(setTeams).finally(() => setLoading(false))
+    fetchTeams()
+      .then((data) => {
+        setTeams(data.teams)
+        setSeason(data.season)
+      })
+      .catch(() => setTeams([]))
+      .finally(() => setLoading(false))
   }, [])
 
   if (loading) {
@@ -19,8 +26,6 @@ export default function Teams() {
   if (teams.length === 0) {
     return <div className="font-body text-silver-100">Failed to load teams.</div>
   }
-
-  const season = String(new Date().getFullYear())
 
   return (
     <div className="py-8 font-body text-silver-100">
