@@ -490,6 +490,12 @@ def fetch_all(season=None):
             season=season,
         )
 
+        # Keep next season's calendar so the dashboard can count down to its
+        # opener over the winter. Jolpica returns an empty list until it's published.
+        next_schedule = fetch_schedule(season=season + 1)
+        if next_schedule:
+            write_to_db(None, None, next_schedule, None, season=season + 1)
+
         if driver_standings:
             driver_path = os.path.join(DATA_DIR, "driver_standings.json")
             with open(driver_path, "w", encoding="utf-8") as f:

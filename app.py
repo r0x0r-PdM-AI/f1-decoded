@@ -18,6 +18,7 @@ from db import (
     get_driver_race_results,
     get_team_race_results,
 )
+from config import COMING_SOON_DELAY_DAYS, get_season
 from fetcher.news import NEWS, fetch_news
 from fetcher.scheduler import init_scheduler
 from fetcher.circuit_timezones import CIRCUIT_TIMEZONES
@@ -74,13 +75,36 @@ def api_dashboard():
     schedule = get_schedule()
     today = date.today().isoformat()
     next_race = next((race for race in schedule if race["date"] >= today), None)
+
+    next_season = None if next_race else _next_season_view(schedule, today)
+
     return jsonify(
         top3_drivers=top3_drivers,
         top3_teams=top3_teams,
         next_race=next_race,
+        next_season=next_season,
         last_race=last_race,
         news=NEWS,
     )
+
+
+def _next_season_view(schedule, today):
+    """Between seasons, what the dashboard should say about the next season.
+
+    Returns None while the finished season is still the story (fewer than
+    COMING_SOON_DELAY_DAYS since its final race). After that, returns the next
+    season and its opener, or opener None if the calendar isn't published yet.
+    """
+    past_dates = [race["date"] for race in schedule if race["date"] < today]
+    if not past_dates:
+        return None
+    days_since_finale = (date.fromisoformat(today) - date.fromisoformat(max(past_dates))).days
+    if days_since_finale < COMING_SOON_DELAY_DAYS:
+        return None
+
+    season = get_season() + 1
+    opener = next((race for race in get_schedule(season) if race["date"] >= today), None)
+    return {"season": season, "opener": opener}
 
 @app.route("/api/news")
 def api_news():
