@@ -2,7 +2,7 @@
 
 Jolpica gives every driver a Wikipedia article. That article's lead image is
 looked up on Commons, and the photo is kept only when Commons hosts it under a
-free licence (CC BY, CC BY-SA, CC0 or public domain). Anything else, including
+free licence (CC BY, CC BY-SA, CC0, UK Open Government Licence or public domain). Anything else, including
 non-free images stored only on English Wikipedia, is skipped and the site keeps
 its grey placeholder for that driver.
 """
@@ -59,6 +59,9 @@ def is_free_license(short_name):
         name.startswith("cc by")
         or name.startswith("cc-by")
         or name.startswith("cc0")
+        # UK Open Government Licence: free reuse with attribution, like CC BY.
+        or name.startswith("ogl")
+        or name.startswith("open government licence")
         or name.startswith("public domain")
         or name == "pd"
         or name.startswith("pd-")

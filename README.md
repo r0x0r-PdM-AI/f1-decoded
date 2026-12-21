@@ -187,7 +187,7 @@ f1-decoded/
 
 - **[Jolpica F1 API](https://jolpica.com)**, the successor to the Ergast Motor Racing API, for standings, drivers, teams, race results and the calendar
 - **RSS feeds** from Autosport, Motorsport.com, The Race, RaceFans and BBC Sport F1 for news headlines
-- **[Wikimedia Commons](https://commons.wikimedia.org)** for driver photos. Only freely licensed images (CC BY, CC BY-SA, CC0, public domain) are used, and each one is credited with its author and licence on the driver's page
+- **[Wikimedia Commons](https://commons.wikimedia.org)** for driver photos. Only freely licensed images (CC BY, CC BY-SA, CC0, UK Open Government Licence, public domain) are used, and each one is credited with its author and licence on the driver's page
 
 F1 Decoded is an unofficial fan project and is not affiliated with Formula 1 or the FIA. News headlines link back to their original publishers.
 

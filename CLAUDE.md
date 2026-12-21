@@ -117,7 +117,7 @@ Jolpica client (`BASE_URL = "https://api.jolpi.ca/ergast/f1"`).
 
 ### `fetcher/photos.py`
 
-Driver photos from Wikimedia Commons. `update_driver_photos()` takes each driver's Wikipedia article from Jolpica's `/{season}/drivers.json`, looks up the article's lead image on English Wikipedia, then reads that file's licence, author and a 400px thumbnail from Commons. It keeps the photo only when `is_free_license()` accepts the licence (CC BY, CC BY-SA, CC0, public domain) and, where the licence needs one, there is an author to credit. Files missing on Commons (non-free images uploaded only to English Wikipedia) are skipped. Results go in the `drivers.photo_*` columns; `photo_checked` stops a driver being looked up again until the next deploy rebuilds the database. Errors are logged and leave drivers unchecked, so the next hourly run retries.
+Driver photos from Wikimedia Commons. `update_driver_photos()` takes each driver's Wikipedia article from Jolpica's `/{season}/drivers.json`, looks up the article's lead image on English Wikipedia, then reads that file's licence, author and a 400px thumbnail from Commons. It keeps the photo only when `is_free_license()` accepts the licence (CC BY, CC BY-SA, CC0, UK OGL, public domain) and, where the licence needs one, there is an author to credit. Files missing on Commons (non-free images uploaded only to English Wikipedia) are skipped. Results go in the `drivers.photo_*` columns; `photo_checked` stops a driver being looked up again until the next deploy rebuilds the database. Errors are logged and leave drivers unchecked, so the next hourly run retries.
 
 ### `fetcher/news.py`
 
