@@ -29,7 +29,7 @@ The result is a real, live product, and a record of how a modern full-stack web 
 
 - **Dashboard** with a countdown to the next race; between seasons it shows the champion, then two weeks after the finale looks ahead to next season's opener, the top three drivers and teams, the last race result and the latest news
 - **Drivers' and Constructors' Championship standings**, with a tab to switch between the two
-- **Driver and team profiles**, each with season race results and podium highlights (P1 / P2 / P3)
+- **Driver and team profiles**, each with season race results and podium highlights (P1 / P2 / P3). Lineups show each team's two regular drivers, with stand-ins listed as "also raced"; two weeks after the finale the Drivers and Teams pages move to next season, marked "to be confirmed" until its first race
 - **Driver photos** from Wikimedia Commons, freely licensed only and credited on each driver's page
 - **Race calendar** with past / next / upcoming status, and session times shown in your local time zone
 - **Live F1 news** aggregated from RSS feeds (Autosport, Motorsport.com, The Race, RaceFans, BBC Sport F1)

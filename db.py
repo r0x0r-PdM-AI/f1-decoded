@@ -159,6 +159,47 @@ PHOTO_COLUMNS = """d.photo_url, d.photo_credit, d.photo_license,
                    d.photo_license_url, d.photo_source_url"""
 
 
+LINEUP_SIZE = 2  # race seats per team
+
+
+def _regular_driver_ids(conn, season):
+    """Ids of the drivers who make up each team's lineup for the season.
+
+    Each team's lineup is its two drivers with the most race starts for it.
+    Stand-ins who drove a few races are left out of the lineup but stay in
+    the standings and keep their own pages. Before a season's first race no
+    one has a start, so everyone attached to a team counts.
+    """
+    rows = conn.execute(
+        """
+        SELECT dts.driver_id, dts.team_id,
+               COUNT(rr.id) AS starts,
+               COALESCE(MAX(r.round), 0) AS last_round
+        FROM driver_team_seasons dts
+        LEFT JOIN race_results rr ON rr.driver_id = dts.driver_id
+          AND rr.team_id = dts.team_id
+          AND rr.race_id IN (SELECT id FROM races WHERE season = ?)
+        LEFT JOIN races r ON r.id = rr.race_id
+        WHERE dts.season = ? AND dts.round_to IS NULL
+        GROUP BY dts.driver_id, dts.team_id
+        """,
+        (season, season),
+    ).fetchall()
+
+    by_team = {}
+    for row in rows:
+        by_team.setdefault(row["team_id"], []).append(row)
+
+    regular = set()
+    for team_rows in by_team.values():
+        team_rows.sort(key=lambda r: (r["starts"], r["last_round"]), reverse=True)
+        if all(r["starts"] == 0 for r in team_rows):
+            regular.update(r["driver_id"] for r in team_rows)
+        else:
+            regular.update(r["driver_id"] for r in team_rows[:LINEUP_SIZE])
+    return regular
+
+
 def get_driver_standings(season=None):
     season = season or get_season()
     conn = get_connection()
@@ -227,7 +268,7 @@ def get_all_drivers(season=None):
     try:
         rows = conn.execute(
             """
-            SELECT d.slug, d.name, d.first_name, d.last_name,
+            SELECT d.id, d.slug, d.name, d.first_name, d.last_name,
                    d.code, d.nationality, d.number,
                    """ + PHOTO_COLUMNS + """,
                    t.name as team_name, t.slug as team_slug, t.color
@@ -242,7 +283,13 @@ def get_all_drivers(season=None):
             """,
                         (season, season),
         ).fetchall()
-        return [dict(row) for row in rows]
+        regular = _regular_driver_ids(conn, season)
+        drivers = []
+        for row in rows:
+            driver = dict(row)
+            driver["regular"] = driver.pop("id") in regular
+            drivers.append(driver)
+        return drivers
     finally:
         conn.close()
 
@@ -312,7 +359,7 @@ def get_team_by_slug(slug, season=None):
 
         driver_rows = conn.execute(
             """
-            SELECT d.slug, d.name, d.first_name, d.last_name,
+            SELECT d.id, d.slug, d.name, d.first_name, d.last_name,
                    d.code, d.nationality, d.number
             FROM drivers d
             JOIN driver_team_seasons dts ON d.id = dts.driver_id
@@ -326,7 +373,12 @@ def get_team_by_slug(slug, season=None):
         ).fetchall()
 
         team = dict(team_row)
-        team["drivers"] = [dict(row) for row in driver_rows]
+        regular = _regular_driver_ids(conn, season)
+        team["drivers"] = []
+        for row in driver_rows:
+            driver = dict(row)
+            driver["regular"] = driver.pop("id") in regular
+            team["drivers"].append(driver)
         return team
     finally:
         conn.close()

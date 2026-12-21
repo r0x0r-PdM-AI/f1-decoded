@@ -180,6 +180,12 @@ Drivers and teams use hyphenated full-name slugs everywhere (DB, API, URLs): `ma
 
 **New-season lineup comes from the feed** — `write_to_db()` adds any driver or team missing from the database, and each driver's `driver_team_seasons` row for the season, from the driver standings. `f1_data.py` only needs updating for display details: new teams arrive without a colour, car name or principal.
 
+**Team lineups vs stand-ins** — `db._regular_driver_ids()` picks each team's lineup as its two drivers with the most race starts that season (all attached drivers before the first race). Others are stand-ins: `regular: false` in `/api/drivers` and team detail, still in standings and with their own pages. The Drivers page lists them under "Also raced"; team pages under "Also raced:".
+
+**Slugs for unmapped drivers** — `fetcher/jolpica.driver_slug()` uses `DRIVER_ID_MAP`, else hyphenates the driver's name (Rafael Câmara → `rafael-camara`). Never fall back to Jolpica's raw `driverId`, which has underscores.
+
+**Next-season lineup window** — from `COMING_SOON_DELAY_DAYS` after the finale until the new season's first race, `/api/drivers` and `/api/teams` return `next_season`. The Drivers and Teams pages then title themselves with that year and show a "to be confirmed" note above last season's lineup, because Jolpica publishes no drivers or teams for a season before its first race.
+
 **Photo credits are required** — every photo shown must show its credit (author, licence, link to the Commons file) somewhere the user can reach. Driver cards show it on hover and link to the driver page, which shows it in full. Don't add a photo source without its licence and author, and don't show `photo_url` without `PhotoCredit` nearby.
 
 **Schema additions need `_LATER_COLUMNS`** — `create_tables()` uses `CREATE TABLE IF NOT EXISTS`, which leaves an existing table alone. A new column also goes in `_LATER_COLUMNS` in `db.py`, so local databases get it via `ALTER TABLE`. `bootstrap_if_needed()` calls `create_tables()` on every start for this reason.

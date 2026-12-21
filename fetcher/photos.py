@@ -76,7 +76,9 @@ def _title_from_url(url):
 
 
 def fetch_wikipedia_titles(season=None):
-    """Map Jolpica driverId -> Wikipedia article title for every driver in the season."""
+    """Map driver slug -> Wikipedia article title for every driver in the season."""
+    from fetcher.jolpica import driver_slug
+
     season = season or get_season()
     response = requests.get(f"{JOLPICA_BASE_URL}/{season}/drivers.json?limit=100", timeout=TIMEOUT)
     response.raise_for_status()
@@ -85,7 +87,7 @@ def fetch_wikipedia_titles(season=None):
     for driver in drivers:
         title = _title_from_url(driver.get("url"))
         if title:
-            titles[driver["driverId"]] = title
+            titles[driver_slug(driver)] = title
     return titles
 
 
@@ -196,8 +198,6 @@ def update_driver_photos(season=None, refresh=False):
     database is rebuilt on every deploy, so photos are refreshed then.
     Returns the number of drivers given a photo.
     """
-    from fetcher.jolpica import DRIVER_ID_MAP
-
     season = season or get_season()
     conn = get_connection()
     try:
@@ -207,14 +207,13 @@ def update_driver_photos(season=None, refresh=False):
             return 0
 
         try:
-            titles_by_jolpica_id = fetch_wikipedia_titles(season)
+            titles_by_season_slug = fetch_wikipedia_titles(season)
         except Exception as e:
             print(f"Error fetching driver Wikipedia links: {e}")
             return 0
 
         titles_by_slug = {}
-        for jolpica_id, title in titles_by_jolpica_id.items():
-            slug = DRIVER_ID_MAP.get(jolpica_id, jolpica_id)
+        for slug, title in titles_by_season_slug.items():
             if slug in wanted:
                 titles_by_slug[slug] = title
         if not titles_by_slug:

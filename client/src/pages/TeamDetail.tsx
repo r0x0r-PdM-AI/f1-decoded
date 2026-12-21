@@ -26,6 +26,8 @@ export default function TeamDetail() {
   }
 
   const { team, drivers, race_results } = data
+  const lineup = drivers.filter((driver) => driver.regular)
+  const standIns = drivers.filter((driver) => !driver.regular)
 
   return (
     <div className="py-8 font-body text-silver-100">
@@ -61,7 +63,7 @@ export default function TeamDetail() {
         </div>
 
         <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
-          {drivers.map((driver) => (
+          {lineup.map((driver) => (
             <Link
               key={driver.slug}
               to={`/drivers/${driver.slug}`}
@@ -76,6 +78,19 @@ export default function TeamDetail() {
             </Link>
           ))}
         </div>
+        {standIns.length > 0 ? (
+          <p className="mt-3 text-sm text-silver-400">
+            Also raced:{' '}
+            {standIns.map((driver, index) => (
+              <span key={driver.slug}>
+                {index > 0 ? ', ' : null}
+                <Link to={`/drivers/${driver.slug}`} className="underline decoration-silver-600 hover:text-silver-100">
+                  {driver.name}
+                </Link>
+              </span>
+            ))}
+          </p>
+        ) : null}
       </section>
 
       <section>
