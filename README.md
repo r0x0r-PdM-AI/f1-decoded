@@ -229,4 +229,4 @@ Released under the [MIT License](LICENSE).
 
 ## Author
 
-**Rak** · <!-- TODO(Rak): GitHub / LinkedIn links -->
+**Rak** · [GitHub](https://github.com/r0x0r-PdM-AI) · [LinkedIn](https://www.linkedin.com/in/rakshith-babu-9a595517)
