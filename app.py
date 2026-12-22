@@ -20,7 +20,7 @@ from db import (
 )
 from config import COMING_SOON_DELAY_DAYS, get_season
 from fetcher.news import NEWS, fetch_news
-from fetcher.scheduler import init_scheduler
+from fetcher.scheduler import init_scheduler, is_ready
 from fetcher.circuit_timezones import CIRCUIT_TIMEZONES
 
 
@@ -31,7 +31,6 @@ CORS(app, origins=cors_origins)
 
 def bootstrap_if_needed():
     from seed import seed
-    from fetcher.jolpica import fetch_all
 
     # Safe on an existing database: it only adds tables and columns that are missing.
     create_tables()
@@ -47,22 +46,25 @@ def bootstrap_if_needed():
         conn.close()
 
     if driver_count == 0:
-        print("[bootstrap] No drivers found. Seeding and fetching data...")
+        # Seeding is local and quick. The data fetch runs in the background
+        # (see fetcher/scheduler.py), so startup never waits on Jolpica.
+        print("[bootstrap] No drivers found. Seeding the database...")
         seed()
-        fetch_all()
-        print("[bootstrap] Bootstrap complete.")
+        print("[bootstrap] Seed complete.")
 
 
 bootstrap_if_needed()
 
 if os.environ.get("WERKZEUG_RUN_MAIN") in ("1", "true") or not app.debug:
     scheduler = init_scheduler()
-    
-fetch_news()
 
 
 @app.route("/api/health")
 def health():
+    # 503 until the first fetch after a deploy has run, so a health check
+    # doesn't send visitors to a server that only has seed data yet.
+    if not is_ready():
+        return jsonify(status="starting"), 503
     return jsonify(status="ok"), 200
 
 

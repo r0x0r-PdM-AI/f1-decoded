@@ -75,7 +75,7 @@ React (client/src/api/index.ts) ──▶ pages + components render the UI
 
 Flask app, CORS and all `/api/*` routes. On import it:
 
-1. Runs `bootstrap_if_needed()` — always calls `create_tables()` (which also adds any missing columns), then, if the `drivers` table is empty, `seed()` and `fetch_all()`. This is what makes Render's ephemeral disk work.
+1. Runs `bootstrap_if_needed()` — always calls `create_tables()` (which also adds any missing columns), then, if the `drivers` table is empty, `seed()`. It makes no outside calls, so the app imports in well under a second. This is what makes Render's ephemeral disk work.
 2. Starts the scheduler via `init_scheduler()`, guarded by `WERKZEUG_RUN_MAIN in ("1", "true") or not app.debug` to avoid a double start under the debug reloader.
 3. Calls `fetch_news()` once.
 
@@ -83,7 +83,7 @@ CORS origin comes from `CORS_ORIGINS` (defaults to `*`).
 
 | Route | Returns |
 | --- | --- |
-| `/api/health` | `{ status: "ok" }` |
+| `/api/health` | `{ status: "ok" }`, or 503 `{ status: "starting" }` until the first fetch after startup has run |
 | `/api/dashboard` | top 3 drivers/teams, next race, `next_season` (between seasons, after `COMING_SOON_DELAY_DAYS`), last race, news |
 | `/api/standings` | driver and constructor standings |
 | `/api/drivers`, `/api/drivers/<slug>` | driver list; driver + race results (404 if unknown) |
@@ -125,7 +125,7 @@ Driver photos from Wikimedia Commons. `update_driver_photos()` takes each driver
 
 ### `fetcher/scheduler.py`
 
-`init_scheduler()` runs `fetch_all()`, `backfill_missing_rounds()` and `fetch_news()` immediately, then schedules `fetch_all` and `fetch_news` every 60 minutes on a `BackgroundScheduler`.
+`init_scheduler()` starts a `BackgroundScheduler` and returns at once. Its first job, `startup_fetch()`, runs straight away in the background (`fetch_all()`, `backfill_missing_rounds()`, `fetch_news()`) and sets `startup_done` when it finishes, which `is_ready()` and `/api/health` read. `fetch_all` and `fetch_news` then run every 60 minutes.
 
 ### `fetcher/circuit_timezones.py`
 
@@ -174,7 +174,7 @@ Drivers and teams use hyphenated full-name slugs everywhere (DB, API, URLs): `ma
 
 **Ephemeral disk** — on Render, `f1.db` is wiped on every deploy and rebuilt by `bootstrap_if_needed()` on startup. Don't store anything there that can't be re-fetched.
 
-**Fetches run twice on a fresh start** — `bootstrap_if_needed()` calls `fetch_all()`, and `init_scheduler()` calls it again immediately. Harmless (upserts) but slows cold starts.
+**No outside calls at import time** — Gunicorn's worker can't serve until `app.py` has been imported. Keep Jolpica, Wikimedia and RSS calls in scheduler jobs, never at module level or in `bootstrap_if_needed()`, and give every outside request a timeout (`REQUEST_TIMEOUT` in `fetcher/jolpica.py`, `FEED_TIMEOUT` in `fetcher/news.py`). A fresh start makes about 45 such calls; done during import, one slow response stalled the PR #9 deploy on Render.
 
 **Automatic season** — `config.get_season()` returns the latest season with at least one finished race (checked against Jolpica at startup and again before every hourly `fetch_all()`). Through the winter the site stays on the season just ended and moves to the new one after its first race, without a restart. Jolpica URLs always name the season — never `/current/`, which flips to the new year on 1 January. Set `F1_SEASON` to pin a season. If Jolpica can't be reached, the last known season is kept (on a fresh database: the latest season in `races`, else `LINEUP_SEASON`).
 

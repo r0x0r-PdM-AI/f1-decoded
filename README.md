@@ -65,7 +65,7 @@ The result is a real, live product, and a record of how a modern full-stack web 
 **Key decisions**
 
 - The API never calls Jolpica on a user request. A scheduled job pulls fresh data into SQLite every 60 minutes, and every page reads from there.
-- Render's disk is ephemeral, so `bootstrap_if_needed()` in `app.py` **seeds the database on every fresh deploy**.
+- Render's disk is ephemeral, so `bootstrap_if_needed()` in `app.py` **seeds the database on every fresh deploy**, and the first data fetch runs in the background so the server starts in under a second. `/api/health` reports `starting` until that fetch has run.
 - Gunicorn runs with `--workers 1` so APScheduler never runs twice.
 - `VITE_API_URL` is baked into the React build at compile time.
 - CORS is restricted to the Vercel frontend in production via `CORS_ORIGINS`.

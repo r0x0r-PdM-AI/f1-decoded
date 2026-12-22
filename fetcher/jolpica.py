@@ -10,6 +10,9 @@ from db import get_connection
 
 # /ergast/f1 is a legacy-compatible path maintained by Jolpica.
 BASE_URL = JOLPICA_BASE_URL
+# Seconds to wait for Jolpica. Without a limit, one stalled response holds up the
+# whole fetch, and at startup the whole deploy.
+REQUEST_TIMEOUT = 15
 # Every fetch names its season explicitly. Jolpica's "current" flips to the new
 # year on 1 January, long before the new season has any results.
 
@@ -350,7 +353,7 @@ def write_to_db(driver_standings, constructor_standings, schedule, race_results_
 
 def fetch_race_results_by_round(season, round):
     try:
-        response = requests.get(f"{BASE_URL}/{season}/{round}/results.json")
+        response = requests.get(f"{BASE_URL}/{season}/{round}/results.json", timeout=REQUEST_TIMEOUT)
         response.raise_for_status()
         data = response.json()
         race = data["MRData"]["RaceTable"]["Races"][0]
@@ -396,7 +399,7 @@ def backfill_missing_rounds(season=None):
 def fetch_driver_standings(season=None):
     season = season or get_season()
     try:
-        response = requests.get(f"{BASE_URL}/{season}/driverStandings.json")
+        response = requests.get(f"{BASE_URL}/{season}/driverStandings.json", timeout=REQUEST_TIMEOUT)
         response.raise_for_status()
         data = response.json()
         standings = data["MRData"]["StandingsTable"]["StandingsLists"][0]["DriverStandings"]
@@ -424,7 +427,7 @@ def fetch_driver_standings(season=None):
 def fetch_constructor_standings(season=None):
     season = season or get_season()
     try:
-        response = requests.get(f"{BASE_URL}/{season}/constructorStandings.json")
+        response = requests.get(f"{BASE_URL}/{season}/constructorStandings.json", timeout=REQUEST_TIMEOUT)
         response.raise_for_status()
         data = response.json()
         standings = data["MRData"]["StandingsTable"]["StandingsLists"][0]["ConstructorStandings"]
@@ -448,7 +451,7 @@ def fetch_constructor_standings(season=None):
 def fetch_schedule(season=None):
     season = season or get_season()
     try:
-        response = requests.get(f"{BASE_URL}/{season}.json")
+        response = requests.get(f"{BASE_URL}/{season}.json", timeout=REQUEST_TIMEOUT)
         response.raise_for_status()
         data = response.json()
         races = data["MRData"]["RaceTable"]["Races"]
@@ -472,7 +475,7 @@ def fetch_schedule(season=None):
 def fetch_last_race_results(season=None):
     season = season or get_season()
     try:
-        response = requests.get(f"{BASE_URL}/{season}/last/results.json")
+        response = requests.get(f"{BASE_URL}/{season}/last/results.json", timeout=REQUEST_TIMEOUT)
         response.raise_for_status()
         data = response.json()
         race = data["MRData"]["RaceTable"]["Races"][0]
