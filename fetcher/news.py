@@ -3,6 +3,10 @@
 import calendar
 
 import feedparser
+import requests
+
+# feedparser has no timeout of its own, so fetch the feed with one first.
+FEED_TIMEOUT = 10
 
 
 FEEDS = [
@@ -22,7 +26,9 @@ def fetch_news() -> None:
 
     for feed in FEEDS:
         try:
-            parsed_feed = feedparser.parse(feed["url"])
+            response = requests.get(feed["url"], timeout=FEED_TIMEOUT)
+            response.raise_for_status()
+            parsed_feed = feedparser.parse(response.content)
             entries = getattr(parsed_feed, "entries", None)
             if not entries:
                 continue
